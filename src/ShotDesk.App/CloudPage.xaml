@@ -10,7 +10,8 @@
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
     <StackPanel Margin="{StaticResource PageHeadPadding}" MaxWidth="{StaticResource PageContentWidth}">
       <DockPanel MinHeight="{StaticResource PageHeadHeight}">
-        <Button DockPanel.Dock="Right" Style="{StaticResource CloseButton}" Margin="{StaticResource PageCloseGap}" VerticalAlignment="Center" Command="{Binding CloseCommand}"/>
+        <Button DockPanel.Dock="Right" Style="{StaticResource CloseButton}" Margin="{StaticResource PageCloseGap}" VerticalAlignment="Center" Command="{Binding CloseCommand}"
+              Visibility="{StaticResource SectionCloseVisibility}"/>
         <Button DockPanel.Dock="Right" Content="Проверить на Диске" Style="{StaticResource PillButton}" Padding="14,8" Command="{Binding CheckCommand}" Margin="0,0,8,0"
                 Visibility="{Binding HasRows, Converter={StaticResource BoolToVis}}"
                 ToolTip="Сверить список с облаком: что ещё лежит на Диске, что вы уже удалили"/>
@@ -46,9 +47,14 @@
       </DockPanel>
     </StackPanel>
 
-    <ui:EmptyState Grid.Row="1" Title="Пока ничего не выложено" Margin="{StaticResource PageEmptyGap}"
-                   Text="Откройте «Кадры», нажмите на папке в дереве правой кнопкой → «Выложить в облако»."
-                   Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}"/>
+    <!-- пустой раздел на такой же подложке, как заполненные -->
+    <Border Grid.Row="1" Margin="{StaticResource PageBodyPadding}" MaxWidth="{StaticResource PageContentWidth}" VerticalAlignment="Top"
+            Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}">
+      <Border Style="{StaticResource Card}" Margin="{StaticResource PageFirstBlockGap}" Padding="{StaticResource PageEmptyGap}">
+        <ui:EmptyState Title="Пока ничего не выложено"
+                   Text="Откройте «Кадры», нажмите на папке в дереве правой кнопкой → «Выложить в облако»."/>
+      </Border>
+    </Border>
     <ScrollViewer Grid.Row="1" Style="{StaticResource PageScroll}" Visibility="{Binding HasRows, Converter={StaticResource BoolToVis}}">
       <Border Margin="{StaticResource PageBodyPadding}" MaxWidth="{StaticResource PageContentWidth}">
         <StackPanel>

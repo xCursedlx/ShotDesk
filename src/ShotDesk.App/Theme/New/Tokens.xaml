@@ -7,4 +7,6 @@
   <sys:Double x:Key="ThumbMinWidth">215</sys:Double>
   <sys:Double x:Key="SidePanelWidth">340</sys:Double>
   <sys:Double x:Key="ThumbHeaderIndent">6</sys:Double>
+  <!-- Разделы переключаются на рейке слева: «×» в их шапке не нужен, Esc по-прежнему возвращает в «Кадры». -->
+  <Visibility x:Key="SectionCloseVisibility">Collapsed</Visibility>
 </ResourceDictionary>

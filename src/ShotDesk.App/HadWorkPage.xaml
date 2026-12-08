@@ -13,7 +13,8 @@
   <!-- шапка закреплена: кнопки «Закрыть» и «Восстановить» остаются на виду при прокрутке -->
   <StackPanel Margin="{StaticResource PageHeadPadding}" MaxWidth="{StaticResource PageContentWidth}">
     <DockPanel MinHeight="{StaticResource PageHeadHeight}">
-      <Button DockPanel.Dock="Right" Style="{StaticResource CloseButton}" Margin="{StaticResource PageCloseGap}" VerticalAlignment="Center" Command="{Binding CloseCommand}"/>
+      <Button DockPanel.Dock="Right" Style="{StaticResource CloseButton}" Margin="{StaticResource PageCloseGap}" VerticalAlignment="Center" Command="{Binding CloseCommand}"
+              Visibility="{StaticResource SectionCloseVisibility}"/>
       <Button DockPanel.Dock="Right" Content="Восстановить из папок" Style="{StaticResource PillButton}" Padding="14,8" Command="{Binding RecoverCommand}" Margin="0,0,8,0"
               ToolTip="Вернуть в расписание и отчёт события, чьи папки есть на диске, а записи о них пропали"/>
       <TextBlock Text="Работа отдела" Style="{StaticResource PageTitle}"/>

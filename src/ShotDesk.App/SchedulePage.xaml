@@ -51,15 +51,21 @@
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
   <StackPanel Margin="{StaticResource PageHeadPadding}" MaxWidth="{StaticResource PageContentWidth}">
     <DockPanel MinHeight="{StaticResource PageHeadHeight}">
-      <Button DockPanel.Dock="Right" Style="{StaticResource CloseButton}" Margin="{StaticResource PageCloseGap}" VerticalAlignment="Center" Command="{Binding CloseCommand}"/>
+      <Button DockPanel.Dock="Right" Style="{StaticResource CloseButton}" Margin="{StaticResource PageCloseGap}" VerticalAlignment="Center" Command="{Binding CloseCommand}"
+              Visibility="{StaticResource SectionCloseVisibility}"/>
       <TextBlock Text="Расписание" Style="{StaticResource PageTitle}"/>
     </DockPanel>
     <TextBlock Text="Убранное из расписания не удаляет папку со скриншотами: она остаётся на диске." Style="{StaticResource PageSubtitle}"/>
     <CheckBox Style="{StaticResource SwitchStyle}" Content="Только текущая неделя" Margin="{StaticResource PageFirstBlockGap}"
               IsChecked="{Binding OnlyThisWeek}"/>
   </StackPanel>
-  <ui:EmptyState Grid.Row="1" Title="{Binding BlankTitle}" Text="{Binding BlankText}" Margin="{StaticResource PageEmptyGap}"
-                 Visibility="{Binding IsBlank, Converter={StaticResource BoolToVis}}"/>
+  <!-- пустой раздел на такой же подложке, как заполненные -->
+  <Border Grid.Row="1" Margin="{StaticResource PageBodyPadding}" MaxWidth="{StaticResource PageContentWidth}" VerticalAlignment="Top"
+          Visibility="{Binding IsBlank, Converter={StaticResource BoolToVis}}">
+    <Border Style="{StaticResource Card}" Margin="{StaticResource PageFirstBlockGap}" Padding="{StaticResource PageEmptyGap}">
+      <ui:EmptyState Title="{Binding BlankTitle}" Text="{Binding BlankText}"/>
+    </Border>
+  </Border>
   <ScrollViewer Grid.Row="1" Style="{StaticResource PageScroll}" Visibility="{Binding HasAny, Converter={StaticResource BoolToVis}}">
     <StackPanel Margin="{StaticResource PageBodyPadding}" MaxWidth="{StaticResource PageContentWidth}">
       <Border Height="14"/>
@@ -86,7 +92,7 @@
       <Border Style="{StaticResource Card}" Padding="20,16">
         <StackPanel>
           <TextBlock Text="БРИФИНГИ" Style="{StaticResource SectionLabel}" Margin="0,0,0,10"/>
-          <ui:EmptyState Compact="True" Title="Брифингов нет" Text="Новый брифинг: «+ Брифинг» в шапке или Ctrl+B."
+          <ui:EmptyState Compact="True" Title="Брифингов нет" Text="Новый брифинг: «+&#160;Брифинг» в шапке или Ctrl+B."
                          Visibility="{Binding HasNoBriefings, Converter={StaticResource BoolToVis}}"/>
           <ItemsControl ItemsSource="{Binding Briefings}" ItemTemplate="{StaticResource ItemRow}"/>
         </StackPanel>
@@ -95,7 +101,7 @@
       <Border Style="{StaticResource Card}" Padding="20,16" Margin="0,14,0,0">
         <StackPanel>
           <TextBlock Text="ДЕЖУРСТВА" Style="{StaticResource SectionLabel}" Margin="0,0,0,10"/>
-          <ui:EmptyState Compact="True" Title="Дежурств нет" Text="Новое дежурство: «+ Дежурство» в шапке или Ctrl+D."
+          <ui:EmptyState Compact="True" Title="Дежурств нет" Text="Новое дежурство: «+&#160;Дежурство» в шапке или Ctrl+D."
                          Visibility="{Binding HasNoDuties, Converter={StaticResource BoolToVis}}"/>
           <ItemsControl ItemsSource="{Binding Duties}" ItemTemplate="{StaticResource ItemRow}"/>
         </StackPanel>

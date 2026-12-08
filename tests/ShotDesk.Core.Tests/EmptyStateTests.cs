@@ -10,7 +10,6 @@ public class EmptyStateTests
     [Theory]
     [InlineData("MainWindow.xaml", "HasNoFiles")]
     [InlineData("ReviewPage.xaml", "IsEmpty")]
-    [InlineData("CloudPage.xaml", "IsEmpty")]
     [InlineData("HadWorkPage.xaml", "HasNoRecent")]
     [InlineData("SchedulePage.xaml", "HasNoBriefings")]
     [InlineData("SchedulePage.xaml", "HasNoDuties")]
@@ -24,6 +23,19 @@ public class EmptyStateTests
         var tag = x[x.LastIndexOf('<', at)..at];
         Assert.StartsWith("<ui:EmptyState", tag);
         Assert.Contains("Title=", tag);
+    }
+
+    [Theory]
+    [InlineData("CloudPage.xaml", "IsEmpty")]
+    [InlineData("SchedulePage.xaml", "IsBlank")]
+    public void Empty_section_stands_on_a_card(string file, string flag)
+    {
+        var x = App(file);
+        var at = x.IndexOf("Visibility=\"{Binding " + flag + ",", StringComparison.Ordinal);
+        Assert.True(at > 0, flag + " не найден в " + file);
+        var card = x.IndexOf("Style=\"{StaticResource Card}\"", at, StringComparison.Ordinal);
+        var empty = x.IndexOf("<ui:EmptyState", at, StringComparison.Ordinal);
+        Assert.True(card > at && empty > card && empty - at < 400);
     }
 
     [Fact]

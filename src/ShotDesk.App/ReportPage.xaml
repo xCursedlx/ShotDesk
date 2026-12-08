@@ -16,7 +16,8 @@
 
     <!-- Шапка -->
     <DockPanel Grid.Row="0" Margin="0,0,0,16" MinHeight="{StaticResource PageHeadHeight}">
-      <Button DockPanel.Dock="Right" Style="{StaticResource CloseButton}" Margin="{StaticResource PageCloseGap}" VerticalAlignment="Center" Command="{Binding CloseCommand}"/>
+      <Button DockPanel.Dock="Right" Style="{StaticResource CloseButton}" Margin="{StaticResource PageCloseGap}" VerticalAlignment="Center" Command="{Binding CloseCommand}"
+              Visibility="{StaticResource SectionCloseVisibility}"/>
       <Button DockPanel.Dock="Right" Style="{StaticResource ReviewChip}" VerticalAlignment="Center" Command="{Binding OpenReviewCommand}"
               Visibility="{Binding HasReviewNote, Converter={StaticResource BoolToVis}}" ToolTip="{Binding ReviewNote}">
         <Button.Template>

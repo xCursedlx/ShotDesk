@@ -77,7 +77,7 @@ public sealed class ScheduleVM : ObservableObject
     public bool HasAny => !IsBlank;
     public string BlankTitle => _onlyThisWeek ? "На этой неделе пусто" : "Расписание пусто";
     public string BlankText =>
-        "Брифинг: «+ Брифинг» в шапке или Ctrl+B. Дежурство: «+ Дежурство» или Ctrl+D."
+        "Брифинг: «+\u00A0Брифинг» в шапке или Ctrl+B. Дежурство: «+\u00A0Дежурство» или Ctrl+D."
         + (ShowHad ? " Проверки запускаются в «Работе отдела»." : "")
         + (_onlyThisWeek && HasAnyRecords ? " Прошлые недели видны, если выключить «Только текущая неделя»." : "");
     bool HasAnyRecords => _store.Data.Briefings.Count + _store.Data.Duties.Count + _store.Data.HadEvents.Count > 0;

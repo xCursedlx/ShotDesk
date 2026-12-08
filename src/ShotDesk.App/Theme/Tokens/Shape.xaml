@@ -70,5 +70,7 @@
   <Thickness x:Key="PageFirstBlockGap">0,14,0,0</Thickness>
   <Thickness x:Key="PageSubtitleGap">0,6,0,0</Thickness>
   <Thickness x:Key="PageCloseGap">8,0,0,0</Thickness>
+  <!-- «×» у разделов (Отчёт, Расписание, Отдел, Облако): в новом стиле раздел переключают на рейке, и крестик скрыт (Theme/New/Tokens.xaml). -->
+  <Visibility x:Key="SectionCloseVisibility">Visible</Visibility>
   <Thickness x:Key="PageEmptyGap">24,48,24,56</Thickness>
 </ResourceDictionary>

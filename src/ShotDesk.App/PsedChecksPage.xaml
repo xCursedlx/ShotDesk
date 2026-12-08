@@ -9,7 +9,8 @@
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
   <StackPanel Margin="{StaticResource PageHeadPadding}" MaxWidth="{StaticResource PageContentWidth}">
     <DockPanel MinHeight="{StaticResource PageHeadHeight}">
-      <Button DockPanel.Dock="Right" Style="{StaticResource CloseButton}" Margin="{StaticResource PageCloseGap}" VerticalAlignment="Center" Command="{Binding CloseCommand}"/>
+      <Button DockPanel.Dock="Right" Style="{StaticResource CloseButton}" Margin="{StaticResource PageCloseGap}" VerticalAlignment="Center" Command="{Binding CloseCommand}"
+              Visibility="{StaticResource SectionCloseVisibility}"/>
       <TextBlock Text="Проверки гос. структур" Style="{StaticResource PageTitle}"/>
     </DockPanel>
     <TextBlock Text="{Binding Hint}" Style="{StaticResource PageSubtitle}"/>

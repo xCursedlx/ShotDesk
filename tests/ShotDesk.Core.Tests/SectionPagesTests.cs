@@ -10,6 +10,13 @@ public class SectionPagesTests : IDisposable
     static string App(string name) => File.ReadAllText(Path.Combine(ThemeSource.AppDir(), name));
 
     [Fact]
+    public void Section_cross_is_hidden_only_in_the_new_style()
+    {
+        Assert.Contains("x:Key=\"SectionCloseVisibility\">Visible<", App(Path.Combine("Theme", "Tokens", "Shape.xaml")));
+        Assert.Contains("x:Key=\"SectionCloseVisibility\">Collapsed<", App(Path.Combine("Theme", "New", "Tokens.xaml")));
+    }
+
+    [Fact]
     public void Report_left_column_scrolls_as_a_whole()
     {
         var xaml = App("ReportPage.xaml");
@@ -42,6 +49,7 @@ public class SectionPagesTests : IDisposable
         Assert.Contains("MaxWidth=\"{StaticResource PageContentWidth}\"", x);
         Assert.Contains("MinHeight=\"{StaticResource PageHeadHeight}\"", x);
         Assert.Contains("Margin=\"{StaticResource PageCloseGap}\"", x);
+        Assert.Contains("Visibility=\"{StaticResource SectionCloseVisibility}\"", x);
     }
 
     [Theory]
