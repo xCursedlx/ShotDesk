@@ -1179,7 +1179,9 @@ public partial class NotesWindow
         var menu = NewMenu(Editor);
         menu.Placement = PlacementMode.MousePoint;
         bool sel = !Editor.Selection.IsEmpty;
-        menu.Items.Add(Item(sel ? "Копировать для Discord   Ctrl+Shift+C" : "Копировать заметку для Discord", () => CopyForDiscord()));
+        var discord = Item(sel ? "Копировать для Discord   Ctrl+Shift+C" : "Копировать заметку для Discord", () => CopyForDiscord());
+        discord.ToolTip = "Сначала вставится текст, затем картинки по одной. Для этого ShotDesk до 5 минут следит за Ctrl+V.";
+        menu.Items.Add(discord);
         if (sel) menu.Items.Add(Item("Копировать   Ctrl+C", () => ApplicationCommands.Copy.Execute(null, Editor)));
         if (sel && !_loadFailed) menu.Items.Add(Item("Вырезать   Ctrl+X", () => ApplicationCommands.Cut.Execute(null, Editor)));
         if (!_loadFailed) menu.Items.Add(Item("Вставить   Ctrl+V", () => ApplicationCommands.Paste.Execute(null, Editor)));

@@ -11,9 +11,9 @@ namespace ShotDesk.UI;
 /// «Копировать для Discord»: Discord из буфера берёт либо картинку, либо текст, но не то и другое вместе.
 /// Поэтому в буфер кладётся цепочка: сначала текст; как только его вставили в другой программе,
 /// буфер сам меняется на первую картинку, после её вставки — на следующую и так далее.
-/// Момент вставки видно двумя способами: по нажатию Ctrl+V (Shift+Insert) в другой программе и по запросу данных из буфера.
-/// Одного запроса мало: при включённой истории буфера (Win+V) Windows сама забирает текст сразу после копирования
-/// и потом отдаёт программам сохранённую копию, не спрашивая ShotDesk.
+/// Момент вставки — нажатие Ctrl+V (Shift+Insert) в другой программе.
+/// Запрос данных из буфера вставкой не считается: буфер читают и без вставки (фоновые программы, переключение окон),
+/// из-за этого текст сменялся картинкой раньше времени. Запрос учитывается, только если перехват клавиш поставить не удалось.
 /// </summary>
 public static class DiscordClipboard
 {
@@ -21,7 +21,9 @@ public static class DiscordClipboard
     static int _index;
     static DataObject? _current;
     static bool _armed;
-    static readonly DispatcherTimer Timer = new() { Interval = TimeSpan.FromMilliseconds(350) };
+    static bool _byRead;   // перехват не встал — остаётся судить по запросу буфера
+    // программа должна успеть забрать текущее до смены буфера
+    static readonly DispatcherTimer Timer = new() { Interval = TimeSpan.FromMilliseconds(600) };
     static Action<string>? _status;
     static int _textSteps;   // 1, если первый шаг — текст (тогда картинки начинаются со второго шага)
 
@@ -46,9 +48,10 @@ public static class DiscordClipboard
             _steps.Add(() => StepData.Image(bmp, png, OnRead));
         }
         _index = 0;
-        if (_steps.Count == 0) return 0;
+        if (_steps.Count == 0) { Unhook(); return 0; }
+        // перехват ставится до того, как данные окажутся в буфере: их могут запросить сразу
+        if (_steps.Count > 1) _byRead = !Hook(); else Unhook();
         Put();
-        if (_steps.Count > 1) Hook(); else Unhook();
         return _steps.Count;
     }
 
@@ -61,10 +64,10 @@ public static class DiscordClipboard
         AppLog.Write($"Discord: в буфере шаг {_index + 1} из {_steps.Count}");
     }
 
-    /// <summary>Другая программа забрала данные текущего шага.</summary>
+    /// <summary>Другая программа забрала данные текущего шага. Учитывается только без перехвата клавиш.</summary>
     static void OnRead(int index)
     {
-        if (index != _index || _armed || _index + 1 >= _steps.Count) return;
+        if (!_byRead || index != _index || _armed || _index + 1 >= _steps.Count) return;
         // буфер читает сама ShotDesk (или фоновые программы, пока она на переднем плане) — это не вставка
         if (IsOurForeground()) return;
         AppLog.Write($"Discord: шаг {_index + 1} вставлен в другую программу");
@@ -105,52 +108,80 @@ public static class DiscordClipboard
     }
 
     // ───── нажатие Ctrl+V в другой программе ─────
+    // Низкоуровневый перехват Windows вызывает в потоке, который его поставил, и каждое нажатие во всей системе ждёт ответа.
+    // Поэтому у него свой поток с циклом сообщений: занятый интерфейс ShotDesk не тормозит ввод в игре и Discord.
 
-    static IntPtr _hook;
-    static readonly LowLevelKeyboardProc HookProcRef = HookProc;   // держим ссылку, иначе сборщик мусора уберёт делегат
+    static uint _hookThreadId;   // 0 — перехвата нет
+    static Dispatcher? _ui;
     static readonly DispatcherTimer HookTimeout = new() { Interval = TimeSpan.FromMinutes(5) };
     static bool _timeoutHooked;
 
-    static void Hook()
+    static bool Hook()
     {
         if (!_timeoutHooked)
         {
             _timeoutHooked = true;
-            HookTimeout.Tick += (_, _) => Unhook();   // забыли вставить — через 5 минут перестаём следить за клавиатурой
+            // забыли вставить — через 5 минут перестаём следить за клавиатурой и бросаем цепочку
+            HookTimeout.Tick += (_, _) => { Unhook(); _steps = new(); };
         }
         HookTimeout.Stop();
         HookTimeout.Start();
-        if (_hook != IntPtr.Zero) return;
-        _hook = SetWindowsHookEx(13, HookProcRef, GetModuleHandle(null), 0);   // WH_KEYBOARD_LL
-        if (_hook == IntPtr.Zero) AppLog.Write("Discord: не удалось следить за Ctrl+V, остаётся только запрос буфера");
+        if (_hookThreadId != 0) return true;
+
+        _ui = Dispatcher.CurrentDispatcher;
+        uint id = 0;
+        var ready = new ManualResetEventSlim();
+        var thread = new Thread(() =>
+        {
+            var keys = new PasteKeys();
+            IntPtr hook = IntPtr.Zero;
+            LowLevelKeyboardProc proc = (code, wParam, lParam) =>
+            {
+                try
+                {
+                    if (code >= 0)
+                    {
+                        int msg = (int)wParam;
+                        bool down = msg == 0x0100 || msg == 0x0104, up = msg == 0x0101 || msg == 0x0105;   // WM_(SYS)KEYDOWN, WM_(SYS)KEYUP
+                        if (down || up)
+                        {
+                            bool ctrl = (GetAsyncKeyState(0x11) & 0x8000) != 0, shift = (GetAsyncKeyState(0x10) & 0x8000) != 0;
+                            if (keys.IsPaste(Marshal.ReadInt32(lParam), down, ctrl, shift) && !IsOurForeground())
+                                _ui?.BeginInvoke(new Action(OnPasteKey));
+                        }
+                    }
+                }
+                catch { }
+                return CallNextHookEx(hook, code, wParam, lParam);
+            };
+            PeekMessage(out _, IntPtr.Zero, 0, 0, 0);   // создаёт очередь сообщений потока до того, как в неё напишут
+            hook = SetWindowsHookEx(13, proc, GetModuleHandle(null), 0);   // WH_KEYBOARD_LL
+            if (hook != IntPtr.Zero) id = GetCurrentThreadId();
+            ready.Set();
+            if (hook == IntPtr.Zero) return;
+            while (GetMessage(out _, IntPtr.Zero, 0, 0) > 0) { }
+            UnhookWindowsHookEx(hook);
+            GC.KeepAlive(proc);
+        }) { IsBackground = true, Name = "Discord: Ctrl+V" };
+        thread.Start();
+        ready.Wait(TimeSpan.FromSeconds(2));
+        _hookThreadId = id;
+        if (id == 0) AppLog.Write("Discord: не удалось следить за Ctrl+V, остаётся только запрос буфера");
+        return id != 0;
     }
 
     static void Unhook()
     {
         HookTimeout.Stop();
-        if (_hook == IntPtr.Zero) return;
-        UnhookWindowsHookEx(_hook);
-        _hook = IntPtr.Zero;
-    }
-
-    static IntPtr HookProc(int code, IntPtr wParam, IntPtr lParam)
-    {
-        if (code >= 0 && (wParam == (IntPtr)0x0100 || wParam == (IntPtr)0x0104))   // WM_KEYDOWN, WM_SYSKEYDOWN
-        {
-            int vk = Marshal.ReadInt32(lParam);
-            bool ctrl = (GetAsyncKeyState(0x11) & 0x8000) != 0, shift = (GetAsyncKeyState(0x10) & 0x8000) != 0;
-            if ((vk == 0x56 && ctrl) || (vk == 0x2D && shift))   // Ctrl+V, Shift+Insert
-            {
-                try { OnPasteKey(); } catch { }
-            }
-        }
-        return CallNextHookEx(_hook, code, wParam, lParam);
+        if (_hookThreadId == 0) return;
+        PostThreadMessage(_hookThreadId, 0x0012, IntPtr.Zero, IntPtr.Zero);   // WM_QUIT: поток снимет перехват и завершится
+        _hookThreadId = 0;
     }
 
     /// <summary>В другой программе нажали «вставить»: чуть позже (она успеет забрать текущее) — следующий шаг.</summary>
     static void OnPasteKey()
     {
-        if (_armed || _steps.Count == 0 || _index + 1 >= _steps.Count || IsOurForeground()) return;
+        if (_armed || _steps.Count == 0 || _index + 1 >= _steps.Count) return;   // окно проверено в потоке перехвата
         AppLog.Write($"Discord: Ctrl+V в другой программе, шаг {_index + 1}");
         _armed = true;
         Timer.Start();
@@ -162,6 +193,11 @@ public static class DiscordClipboard
     [DllImport("user32.dll")] static extern IntPtr CallNextHookEx(IntPtr hhk, int code, IntPtr wParam, IntPtr lParam);
     [DllImport("user32.dll")] static extern short GetAsyncKeyState(int vk);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr GetModuleHandle(string? name);
+    [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll", EntryPoint = "GetMessageW")] static extern int GetMessage(out Msg msg, IntPtr hWnd, uint min, uint max);
+    [DllImport("user32.dll", EntryPoint = "PeekMessageW")] static extern bool PeekMessage(out Msg msg, IntPtr hWnd, uint min, uint max, uint remove);
+    [DllImport("user32.dll", EntryPoint = "PostThreadMessageW")] static extern bool PostThreadMessage(uint threadId, uint msg, IntPtr wParam, IntPtr lParam);
+    [StructLayout(LayoutKind.Sequential)] struct Msg { public IntPtr Hwnd; public uint Message; public IntPtr WParam, LParam; public uint Time; public int X, Y; }
 
     static bool OwnedByUs()
     {
