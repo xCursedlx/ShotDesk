@@ -86,6 +86,9 @@ public class SettingsFrameTests : IDisposable
         var code = App("SettingsPage.xaml.cs");
         Assert.Contains("vm!.IsDirty ? Visibility.Visible : Visibility.Collapsed", code);
         Assert.Contains("Motion.FadeOut(SaveBar", code);     // уезжает так же плавно, как выезжает
+        // без действий на странице сверки нет: таймер одноразовый, а не опрос
+        Assert.Contains("_check.Tick += (_, _) => { _check.Stop();", code);
+        Assert.Contains("e.OriginalSource is not ScrollBar", code);
     }
 
     [Fact]

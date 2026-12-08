@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using Microsoft.Win32;
@@ -26,16 +27,26 @@ public partial class SettingsPage : UserControl
                 if (i < 0 || i >= navs.Length) { e.Handled = true; return; }
                 navs[i].IsChecked = true; navs[i].Focus(); e.Handled = true;
             };
-        // «Отменить / Сохранить» появляются, когда есть изменения: пока страница на экране, сверяемся несколько раз в секунду
-        var watch = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
-        watch.Tick += (_, _) => Vm?.RefreshDirty(TypingBox()?.IsDirty == true);
-        IsVisibleChanged += (_, e) => { if (e.NewValue is true) watch.Start(); else watch.Stop(); };
+        // «Отменить / Сохранить» появляются, когда есть изменения. Сверка дорогая (настройки целиком в JSON и обратно),
+        // поэтому она идёт только после действий на странице, а пока их нет — не идёт совсем
+        _check.Tick += (_, _) => { _check.Stop(); Vm?.RefreshDirty(TypingBox()?.IsDirty == true); };
+        IsVisibleChanged += (_, e) => { if (e.NewValue is true) CheckSoon(); else _check.Stop(); };
+        // нажатия, ввод, выбор и возврат фокуса после диалога; прокрутка колесом и полосой сверку не запускает
+        RoutedEventHandler touched = (_, e) => { if (e.OriginalSource is not ScrollBar) CheckSoon(); };
+        foreach (var ev in new RoutedEvent[]
+        {
+            Mouse.PreviewMouseUpEvent, Keyboard.PreviewKeyUpEvent, Keyboard.GotKeyboardFocusEvent, Keyboard.LostKeyboardFocusEvent,
+            TextBoxBase.TextChangedEvent, Selector.SelectionChangedEvent, RangeBase.ValueChangedEvent,
+            ToggleButton.CheckedEvent, ToggleButton.UncheckedEvent,
+        })
+            AddHandler(ev, touched, true);
         // полоса сохранения плавно выезжает и уезжает: следим за страницей (после «Отменить» она новая)
         DataContextChanged += (_, e) =>
         {
             if (e.OldValue is SettingsVM was) was.PropertyChanged -= Vm_PropertyChanged;
             if (e.NewValue is SettingsVM now) now.PropertyChanged += Vm_PropertyChanged;
             SyncSaveBar();
+            CheckSoon();
         };
         // после «Отменить» страница получает свежие значения: остаёмся в том же разделе
         DataContextChanged += (_, _) => { if (Vm is { } vm && vm.Section >= 0 && vm.Section < navs.Length) navs[vm.Section].IsChecked = true; };
@@ -57,12 +68,21 @@ public partial class SettingsPage : UserControl
 
     SettingsVM? Vm => DataContext as SettingsVM;
 
+    readonly System.Windows.Threading.DispatcherTimer _check = new() { Interval = TimeSpan.FromMilliseconds(250) };
+
+    /// <summary>Сверить изменения чуть позже: несколько действий подряд — одна сверка.</summary>
+    void CheckSoon()
+    {
+        if (IsVisible && !_check.IsEnabled) _check.Start();
+    }
+
     bool _barShown;
     int _barRun;   // номер последнего запуска: опоздавшее окончание исчезновения не должно спрятать новую полосу
 
     void Vm_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(SettingsVM.HasBar) or nameof(SettingsVM.IsDirty)) SyncSaveBar();
+        else CheckSoon();   // значение поменяла сама страница: выбранная папка, назначенная клавиша
     }
 
     void SyncSaveBar()
