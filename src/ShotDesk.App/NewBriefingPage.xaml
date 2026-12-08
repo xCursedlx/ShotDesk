@@ -1,0 +1,122 @@
+<UserControl x:Class="ShotDesk.UI.NewBriefingPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:ShotDesk.UI"
+             Foreground="{DynamicResource TextBrush}" FontFamily="Segoe UI" FontSize="{StaticResource FontBody}" Focusable="True">
+  <UserControl.InputBindings>
+    <KeyBinding Key="Escape" Command="{Binding CancelCommand}"/>
+  </UserControl.InputBindings>
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+    <!-- сегмент роли без рамки фокуса и выделения -->
+    <Style x:Key="RoleSeg" TargetType="ListBoxItem" BasedOn="{StaticResource SegItemSlide}">
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    </Style>
+  </UserControl.Resources>
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+  <ui:DialogShell Title="{Binding WindowTitle}" CloseCommand="{Binding CancelCommand}" ShowCard="False" Padding="24,22">
+    <ui:DialogShell.Footer>
+      <StackPanel Orientation="Horizontal">
+        <Button Content="{Binding ConfirmText}" Style="{StaticResource AccentButton}" Padding="22,9" Command="{Binding CreateCommand}" Margin="0" IsDefault="True" ToolTip="Enter"/>
+      </StackPanel>
+    </ui:DialogShell.Footer>
+  <StackPanel>
+
+    <Grid Margin="0,10,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="14"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <ui:Field Label="Дата" Grid.Column="0">
+        <TextBox Text="{Binding DateText, UpdateSourceTrigger=PropertyChanged}" LostFocus="Field_LostFocus"/>
+      </ui:Field>
+      <ui:Field Label="Начало (МСК)" Grid.Column="2">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Content="Сейчас" Command="{Binding NowCommand}" Margin="8,0,0,0"/>
+          <TextBox Text="{Binding TimeText, UpdateSourceTrigger=PropertyChanged}" LostFocus="Field_LostFocus"/>
+        </DockPanel>
+      </ui:Field>
+    </Grid>
+
+    <TextBlock Text="Можно писать без точек и двоеточий: 1530, 2510, 25102026." Style="{StaticResource MutedText}"
+               FontSize="{StaticResource FontCaption}" Margin="0,6,0,0"/>
+    <ItemsControl ItemsSource="{Binding QuickStarts}" Margin="0,10,0,0"
+                  Visibility="{Binding IsNew, Converter={StaticResource BoolToVis}}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <Button Content="{Binding Label}" Style="{StaticResource PillButton}" Padding="12,5" FontSize="{StaticResource FontSmall}" Margin="0,0,8,6"
+                  Command="{Binding DataContext.SetStartCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                  CommandParameter="{Binding}"/>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <Grid Margin="0,14,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="14"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <ui:Field Label="Длительность" Grid.Column="0">
+        <ComboBox ItemsSource="{Binding Durations}" SelectedValuePath="Value" ItemTemplate="{StaticResource ChoiceTemplate}"
+                  SelectedValue="{Binding SelectedMinutes, Mode=TwoWay}"/>
+      </ui:Field>
+      <ui:Field Label="Окно скриншотов" Grid.Column="2">
+        <Border Background="{DynamicResource Panel2Brush}"
+                CornerRadius="{StaticResource RadiusTag}" Padding="10,6" MinHeight="30">
+          <TextBlock Text="{Binding WindowText}" VerticalAlignment="Center"/>
+        </Border>
+      </ui:Field>
+    </Grid>
+
+    <ui:Field Label="Ваша роль" Margin="0,16,0,0" Visibility="{Binding ShowRole, Converter={StaticResource BoolToVis}}">
+      <StackPanel>
+        <Border Background="{DynamicResource PanelBrush}" CornerRadius="{StaticResource RadiusPill}" Padding="3" HorizontalAlignment="Left">
+          <Grid x:Name="SegHost">
+            <Border x:Name="Pill" Background="{DynamicResource AccentBrush}" CornerRadius="{StaticResource RadiusPill}" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Hidden"/>
+            <ListBox x:Name="RoleList" ItemsSource="{Binding Roles}" SelectedValuePath="Value" SelectedValue="{Binding SelectedRole, Mode=TwoWay}"
+                     ItemContainerStyle="{StaticResource RoleSeg}" FocusVisualStyle="{x:Null}" Background="Transparent" BorderThickness="0" Padding="0">
+              <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+            </ListBox>
+            <!-- те же подписи светлым цветом, видимые только внутри плашки: цвет меняется ровно там, куда заезжает плашка -->
+            <ItemsControl x:Name="PillText" ItemsSource="{Binding Roles}" IsHitTestVisible="False">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate><TextBlock Margin="16,7" Text="{Binding Label}" FontWeight="SemiBold" Foreground="{DynamicResource OnAccentBrush}"/></DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Grid>
+        </Border>
+        <TextBlock Text="{Binding RoleText}" Style="{StaticResource MutedText}" Margin="0,6,0,0"/>
+      </StackPanel>
+    </ui:Field>
+
+    <ui:Field Label="Название папки" Margin="0,16,0,0">
+      <Border Style="{StaticResource Readout}">
+        <DockPanel>
+          <Border DockPanel.Dock="Right" Style="{StaticResource AutoBadge}">
+            <TextBlock Text="авто" Foreground="{DynamicResource OkBrush}" FontSize="{StaticResource FontCaption}"/>
+          </Border>
+          <TextBlock Text="{Binding FolderName}" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+      </Border>
+    </ui:Field>
+
+    <ui:Callout Margin="0,16,0,0" Title="Скриншоты остаются в обычных папках по действию и копируются в папку брифинга."
+                Text="Критерии те же: бодикамера и плашка действия. Действия внутри брифинга могут быть любыми."/>
+
+    <ui:Callout IsWarning="True" Title="{Binding Warning}" Margin="0,12,0,0"
+                Visibility="{Binding HasWarning, Converter={StaticResource BoolToVis}}"/>
+    <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ErrBrush}" TextWrapping="Wrap" Margin="0,10,0,0"
+               Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}"/>
+
+    <TextBlock Text="{Binding WeekText}" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,14,0,0"/>
+
+  </StackPanel>
+  </ui:DialogShell>
+  </ScrollViewer>
+</UserControl>

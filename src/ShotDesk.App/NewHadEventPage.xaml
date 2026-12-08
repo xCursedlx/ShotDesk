@@ -1,0 +1,80 @@
+<UserControl x:Class="ShotDesk.UI.NewHadEventPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:ShotDesk.UI"
+             Foreground="{DynamicResource TextBrush}" FontFamily="Segoe UI" FontSize="{StaticResource FontBody}" Focusable="True">
+  <UserControl.InputBindings>
+    <KeyBinding Key="Escape" Command="{Binding CancelCommand}"/>
+  </UserControl.InputBindings>
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+  </UserControl.Resources>
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+  <ui:DialogShell Title="{Binding WindowTitle}" CloseCommand="{Binding CancelCommand}" ShowCard="False" Padding="24,22">
+    <ui:DialogShell.Footer>
+      <StackPanel Orientation="Horizontal">
+        <Button Content="{Binding ConfirmText}" Style="{StaticResource AccentButton}" Padding="22,9" Command="{Binding CreateCommand}" Margin="0" IsDefault="True" ToolTip="Enter"/>
+      </StackPanel>
+    </ui:DialogShell.Footer>
+  <StackPanel>
+
+    <Grid Margin="0,10,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="14"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <ui:Field Label="Дата" Grid.Column="0">
+        <TextBox Text="{Binding DateText, UpdateSourceTrigger=PropertyChanged}" LostFocus="Field_LostFocus"/>
+      </ui:Field>
+      <ui:Field Label="Начало (МСК)" Grid.Column="2">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Content="Сейчас" Command="{Binding NowCommand}" Margin="8,0,0,0"/>
+          <TextBox Text="{Binding TimeText, UpdateSourceTrigger=PropertyChanged}" LostFocus="Field_LostFocus"/>
+        </DockPanel>
+      </ui:Field>
+    </Grid>
+
+    <TextBlock Text="Можно писать без точек и двоеточий: 1530, 1011, 10112026." Style="{StaticResource MutedText}"
+               FontSize="{StaticResource FontCaption}" Margin="0,6,0,0"/>
+    <ItemsControl ItemsSource="{Binding QuickStarts}" Margin="0,10,0,0">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <Button Content="{Binding Label}" Style="{StaticResource PillButton}" Padding="12,5" FontSize="{StaticResource FontSmall}" Margin="0,0,8,6"
+                  Command="{Binding DataContext.SetStartCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                  CommandParameter="{Binding}"/>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <ui:Field Label="Место (маршрут)" Margin="0,14,0,0" Visibility="{Binding ShowRoute, Converter={StaticResource BoolToVis}}">
+      <ComboBox ItemsSource="{Binding Routes}" SelectedValuePath="Value" ItemTemplate="{StaticResource ChoiceTemplate}"
+                SelectedValue="{Binding SelectedRoute, Mode=TwoWay}" HorizontalAlignment="Left" MinWidth="240"/>
+    </ui:Field>
+
+    <ui:Field Label="Название папки" Margin="0,16,0,0">
+      <Border Style="{StaticResource Readout}">
+        <DockPanel>
+          <Border DockPanel.Dock="Right" Style="{StaticResource AutoBadge}">
+            <TextBlock Text="авто" Foreground="{DynamicResource OkBrush}" FontSize="{StaticResource FontCaption}"/>
+          </Border>
+          <TextBlock Text="{Binding FolderName}" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+      </Border>
+    </ui:Field>
+
+    <ui:Callout Margin="0,16,0,0" Title="{Binding InfoText}"
+                Text="{Binding InfoSub}"/>
+
+    <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ErrBrush}" TextWrapping="Wrap" Margin="0,10,0,0"
+               Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}"/>
+
+    <TextBlock Text="{Binding WeekText}" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,14,0,0"/>
+
+  </StackPanel>
+  </ui:DialogShell>
+  </ScrollViewer>
+</UserControl>

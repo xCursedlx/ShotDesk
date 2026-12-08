@@ -1,0 +1,21 @@
+# Сборка и результаты
+bin/
+obj/
+.vs/
+*.user
+TestResults/
+installer/publish/
+installer/Output/
+
+# Личное: ссылка на источник обновлений для установщика лежит у разработчика
+scripts/update-source.txt
+# client_id приложения Яндекса для облака: зашивается в установщик, в репозиторий не кладём
+scripts/cloud-client.txt
+scripts/cloud-google.txt
+
+# Скриншоты и временные файлы
+Screenshots/
+*.log
+
+# Рабочая папка Claude с архивами и отчётами
+Claude outputs/

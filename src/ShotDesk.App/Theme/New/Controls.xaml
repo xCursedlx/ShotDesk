@@ -1,0 +1,33 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Новый стиль ShotDesk 2.0: стили контролов. Подключается вместо Theme/Classic/Controls.xaml, когда в настройках выбран
+       «Стиль интерфейса: Новый» (UiStyleLoader при запуске). Пока берёт всё из классического; отличия добавляются по этапам фазы 2:
+       одноимённый ключ, объявленный здесь ниже подключения, перекрывает классический. -->
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="/ShotDesk;component/Theme/Tokens/Shape.xaml"/>
+    <ResourceDictionary Source="/ShotDesk;component/Theme/Classic/Controls.xaml"/>
+  </ResourceDictionary.MergedDictionaries>
+  <!-- Ячейка сетки кадров: плотнее классической (отступ 6), рамка выделения по краю карточки с радиусом плитки -->
+  <Style x:Key="ThumbItemStyle" TargetType="ListBoxItem">
+    <Setter Property="Margin" Value="6"/>
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ListBoxItem">
+          <Grid>
+            <ContentPresenter/>
+            <Border x:Name="Ring" BorderBrush="Transparent" BorderThickness="2" CornerRadius="{StaticResource RadiusS}" IsHitTestVisible="False"/>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+            </Trigger>
+            <Trigger Property="IsSelected" Value="True">
+              <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+</ResourceDictionary>

@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>ShotDesk</AssemblyName>
+    <Version>1.11.1</Version>
+    <RootNamespace>ShotDesk.UI</RootNamespace>
+    <ApplicationIcon>shotdesk.ico</ApplicationIcon>
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- WindowsForms нужен только для значка в трее; его имена не подмешиваем в код окон -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Вход в облако: client_id Яндекса и client_id/секрет Google лежат в scripts (вне git) и кладутся рядом с программой.
+         Так их видит и сборка для разработки (dotnet run), а не только установщик. Нет файлов — поля входа видны в настройках. -->
+    <None Include="..\..\scripts\cloud-client.txt" Link="cloud-client.txt" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\scripts\cloud-client.txt')" />
+    <None Include="..\..\scripts\cloud-google.txt" Link="cloud-google.txt" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\scripts\cloud-google.txt')" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ShotDesk.ViewModels\ShotDesk.ViewModels.csproj" />
+    <ProjectReference Include="..\ShotDesk.Platform\ShotDesk.Platform.csproj" />
+  </ItemGroup>
+</Project>

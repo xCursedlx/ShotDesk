@@ -1,0 +1,9 @@
+<Window x:Class="ShotDesk.UI.ReviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:ShotDesk.UI"
+        Title="На проверку" Width="1180" Height="840" MinWidth="900" MinHeight="660"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}">
+  <ui:ReviewPage/>
+</Window>

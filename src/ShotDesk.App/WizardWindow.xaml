@@ -1,0 +1,100 @@
+<Window x:Class="ShotDesk.UI.WizardWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ShotDesk — первый запуск" Width="620" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextBrush}"
+        FontFamily="Segoe UI" FontSize="{StaticResource FontBody}">
+  <Window.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+    <Style x:Key="Mark" TargetType="Border">
+      <Setter Property="Width" Value="24"/>
+      <Setter Property="Height" Value="24"/>
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusM}"/>
+      <Setter Property="VerticalAlignment" Value="Top"/>
+      <Setter Property="Background" Value="{DynamicResource OkBrush}"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsWarn}" Value="True">
+          <Setter Property="Background" Value="{DynamicResource PeachBrush}"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding IsFail}" Value="True">
+          <Setter Property="Background" Value="{DynamicResource ErrBrush}"/>
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+  </Window.Resources>
+  <Border Style="{StaticResource Card}" Margin="14" Padding="28,26,28,24">
+  <StackPanel>
+    <TextBlock Text="Добро пожаловать в ShotDesk" FontSize="{StaticResource FontTitle}" FontWeight="Bold"/>
+    <TextBlock Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,6,0,0"
+               Text="Программа сама раскладывает скриншоты смен по папкам и напоминает про дежурства. Проверим, что всё готово."/>
+
+    <TextBlock Text="Куда сохранять скриншоты" Style="{StaticResource MutedText}" Margin="0,20,0,6"/>
+    <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <TextBox Text="{Binding RootFolder, UpdateSourceTrigger=PropertyChanged}"/>
+      <Button Style="{StaticResource PillButton}" Grid.Column="1" Content="Выбрать…" Margin="8,0,0,0" Click="Browse_Click"/>
+    </Grid>
+
+    <TextBlock Text="Ваш ранг" Style="{StaticResource MutedText}" Margin="0,16,0,6"/>
+    <ComboBox ItemsSource="{Binding Ranks}" SelectedItem="{Binding Rank, Mode=TwoWay}" Width="120" HorizontalAlignment="Left"/>
+
+    <Border Background="{DynamicResource BgBrush}"
+            CornerRadius="{StaticResource RadiusS}" Padding="16,12" Margin="0,22,0,0">
+      <ItemsControl ItemsSource="{Binding Checks}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Grid Margin="0,5">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <Border Style="{StaticResource Mark}">
+                <TextBlock Text="{Binding Mark}" Foreground="{DynamicResource OnPeachBrush}" FontWeight="Bold"
+                           HorizontalAlignment="Center" VerticalAlignment="Center">
+                  <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsOk}" Value="True">
+                          <Setter Property="Foreground" Value="{DynamicResource OnOkBrush}"/>
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBlock.Style>
+                </TextBlock>
+              </Border>
+              <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
+                <TextBlock Text="{Binding Text}" Style="{StaticResource MutedText}" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding Hint}" FontSize="{StaticResource FontSmall}" TextWrapping="Wrap" Margin="0,2,0,0">
+                  <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsWarn}" Value="True">
+                          <Setter Property="Foreground" Value="{DynamicResource PeachBrush}"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsFail}" Value="True">
+                          <Setter Property="Foreground" Value="{DynamicResource PeachBrush}"/>
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBlock.Style>
+                </TextBlock>
+              </StackPanel>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </Border>
+
+    <CheckBox Style="{StaticResource SwitchStyle}" Margin="0,18,0,0"
+              Content="Запускать вместе с Windows (свёрнутой в трей)"
+              IsChecked="{Binding AutoStartEnabled, Mode=TwoWay}" IsEnabled="{Binding AutoStartAvailable}"/>
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
+      <Button Style="{StaticResource PillButton}" Content="{Binding OcrButtonText}" Command="{Binding InstallOcrCommand}"
+              Visibility="{Binding OcrMissing, Converter={StaticResource BoolToVis}}"/>
+      <Button Style="{StaticResource PillButton}" Content="Проверить снова" Command="{Binding RecheckCommand}"/>
+      <Button Content="Начать работу" Style="{StaticResource AccentButton}" Margin="0" Command="{Binding FinishCommand}"/>
+    </StackPanel>
+  </StackPanel>
+  </Border>
+</Window>

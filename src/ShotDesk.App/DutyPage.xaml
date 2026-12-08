@@ -1,0 +1,83 @@
+<UserControl x:Class="ShotDesk.UI.DutyPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="{DynamicResource TextBrush}" FontFamily="Segoe UI" FontSize="{StaticResource FontBody}" Focusable="True">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+  <Border Padding="24,20">
+  <StackPanel>
+    <DockPanel>
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+        <StackPanel Orientation="Horizontal">
+          <StackPanel.Style>
+            <Style TargetType="StackPanel">
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding IsFinished}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </StackPanel.Style>
+          <Button Content="{Binding PauseButtonText}" Style="{StaticResource PillButton}" Padding="16,8" Command="{Binding PauseResumeCommand}"/>
+          <Button Content="{Binding EndButtonText}" Style="{StaticResource PillButton}" Padding="16,8" Command="{Binding EndCommand}"/>
+        </StackPanel>
+        <TextBlock Text="Завершено" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,12,0">
+          <TextBlock.Visibility>
+            <Binding Path="IsFinished"><Binding.Converter><BooleanToVisibilityConverter/></Binding.Converter></Binding>
+          </TextBlock.Visibility>
+        </TextBlock>
+        <Button Style="{StaticResource CloseButton}" VerticalAlignment="Center" Command="{Binding CloseCommand}" Margin="4,0,0,0"/>
+      </StackPanel>
+      <TextBlock Text="{Binding Title}" FontSize="{StaticResource FontTitle}" FontWeight="Bold" VerticalAlignment="Center"/>
+    </DockPanel>
+
+    <ItemsControl ItemsSource="{Binding Cells}" Margin="0,22,0,0">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <WrapPanel/>
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <StackPanel Margin="0,0,10,10" ToolTip="{Binding Tooltip}">
+            <Border Style="{StaticResource SlotCell}">
+              <TextBlock Text="{Binding Glyph}" Foreground="{DynamicResource OnOkBrush}" FontWeight="Bold" FontSize="{StaticResource FontSubtitle}"
+                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <TextBlock Text="{Binding TimeText}" Style="{StaticResource MutedText}" FontSize="{StaticResource FontCaption}"
+                       HorizontalAlignment="Center" Margin="0,4,0,0"/>
+          </StackPanel>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <Grid Margin="0,14,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <StackPanel Grid.Column="0">
+        <TextBlock Text="Следующий скриншот" Style="{StaticResource MutedText}"/>
+        <TextBlock Text="{Binding NextTime}" FontSize="{StaticResource FontDisplay}" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,4,0,0"/>
+        <TextBlock Text="{Binding NextDetail}" Margin="0,2,0,0"/>
+        <TextBlock Text="{Binding Requirements}" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+      </StackPanel>
+      <StackPanel Grid.Column="1" Margin="12,0,0,0">
+        <TextBlock Text="{Binding AcceptedText}" FontSize="{StaticResource FontLead}" FontWeight="SemiBold"/>
+        <TextBlock Text="{Binding MissedText}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+        <TextBlock Text="{Binding PauseInfo}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+        <TextBlock Text="{Binding RegridNote}" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+      </StackPanel>
+    </Grid>
+
+    <StackPanel Orientation="Horizontal" Margin="0,22,0,0">
+      <Border Width="12" Height="12" CornerRadius="{StaticResource RadiusHair}" Background="{DynamicResource OkBrush}" VerticalAlignment="Center"/>
+      <TextBlock Text="принят" Style="{StaticResource MutedText}" Margin="6,0,18,0"/>
+      <Border Width="12" Height="12" CornerRadius="{StaticResource RadiusHair}" Background="{DynamicResource ErrBrush}" VerticalAlignment="Center"/>
+      <TextBlock Text="пропуск" Style="{StaticResource MutedText}" Margin="6,0,18,0"/>
+      <Border Width="12" Height="12" CornerRadius="{StaticResource RadiusHair}" Background="{DynamicResource PauseBrush}" VerticalAlignment="Center"/>
+      <TextBlock Text="пауза" Style="{StaticResource MutedText}" Margin="6,0,18,0"/>
+      <Border Width="12" Height="12" CornerRadius="{StaticResource RadiusHair}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1.5" VerticalAlignment="Center"/>
+      <TextBlock Text="следующий" Style="{StaticResource MutedText}" Margin="6,0,0,0"/>
+    </StackPanel>
+  </StackPanel>
+  </Border>
+  </ScrollViewer>
+</UserControl>

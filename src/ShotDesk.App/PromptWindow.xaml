@@ -1,0 +1,22 @@
+<Window x:Class="ShotDesk.UI.PromptWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:ShotDesk.UI"
+        Title="ShotDesk" Width="460" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" Foreground="{DynamicResource TextBrush}"
+        FontFamily="Segoe UI" FontSize="{StaticResource FontBody}" FocusManager.FocusedElement="{Binding ElementName=Input}">
+  <ui:DialogShell Floating="True" x:Name="Shell" Margin="14">
+    <ui:DialogShell.Footer>
+      <StackPanel Orientation="Horizontal">
+        <Button Style="{StaticResource PillButton}" Content="Отмена" MinWidth="92" IsCancel="True"/>
+        <Button x:Name="OkBtn" Content="Создать" MinWidth="110" Margin="0" Style="{StaticResource AccentButton}" IsDefault="True" Click="Ok_Click"/>
+      </StackPanel>
+    </ui:DialogShell.Footer>
+    <StackPanel>
+      <TextBlock x:Name="HintText" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,0,0,14"/>
+      <TextBox x:Name="Input" MaxLength="60"/>
+      <TextBlock x:Name="ErrorText" Foreground="{DynamicResource ErrBrush}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed"/>
+    </StackPanel>
+  </ui:DialogShell>
+</Window>

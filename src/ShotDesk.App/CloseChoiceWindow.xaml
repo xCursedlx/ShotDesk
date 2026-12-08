@@ -1,0 +1,24 @@
+<Window x:Class="ShotDesk.UI.CloseChoiceWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:ShotDesk.UI"
+        Title="ShotDesk" Width="480" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" Foreground="{DynamicResource TextBrush}"
+        FontFamily="Segoe UI" FontSize="{StaticResource FontBody}">
+  <ui:DialogShell Floating="True" Title="Закрыть ShotDesk?" Margin="14">
+    <ui:DialogShell.Footer>
+      <StackPanel Orientation="Horizontal">
+        <Button Style="{StaticResource PillButton}" Content="Отмена" MinWidth="86" IsCancel="True" Click="Cancel_Click"/>
+        <Button Style="{StaticResource PillButton}" Content="Закрыть совсем" MinWidth="130" Click="Exit_Click"/>
+        <Button Content="Свернуть в трей" MinWidth="140" Margin="0" Style="{StaticResource AccentButton}" IsDefault="True" Click="Tray_Click"/>
+      </StackPanel>
+    </ui:DialogShell.Footer>
+    <StackPanel>
+      <TextBlock Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0"
+                 Text="В трее программа продолжает работать: горячие клавиши снимков, напоминания дежурства и проверка бодикамеры. Если закрыть совсем, всё это остановится."/>
+      <CheckBox x:Name="RememberBox" Style="{StaticResource SwitchStyle}" Margin="0,18,0,0"
+                Content="Запомнить выбор (его можно поменять в настройках)"/>
+    </StackPanel>
+  </ui:DialogShell>
+</Window>

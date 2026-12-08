@@ -1,0 +1,276 @@
+﻿<UserControl x:Class="ShotDesk.UI.HadWorkPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:ShotDesk.UI"
+             Foreground="{DynamicResource TextBrush}" FontFamily="Segoe UI" FontSize="{StaticResource FontBody}" Focusable="True">
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+  </UserControl.Resources>
+
+  <Grid>
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+  <!-- шапка закреплена: кнопки «Закрыть» и «Восстановить» остаются на виду при прокрутке -->
+  <StackPanel Margin="{StaticResource PageHeadPadding}" MaxWidth="{StaticResource PageContentWidth}">
+    <DockPanel MinHeight="{StaticResource PageHeadHeight}">
+      <Button DockPanel.Dock="Right" Style="{StaticResource CloseButton}" Margin="{StaticResource PageCloseGap}" VerticalAlignment="Center" Command="{Binding CloseCommand}"/>
+      <Button DockPanel.Dock="Right" Content="Восстановить из папок" Style="{StaticResource PillButton}" Padding="14,8" Command="{Binding RecoverCommand}" Margin="0,0,8,0"
+              ToolTip="Вернуть в расписание и отчёт события, чьи папки есть на диске, а записи о них пропали"/>
+      <TextBlock Text="Работа отдела" Style="{StaticResource PageTitle}"/>
+    </DockPanel>
+    <TextBlock Text="Кадры события попадают в его папку внутри недели, плашка действия по-прежнему кладёт кадр и в обычную папку."
+               Style="{StaticResource PageSubtitle}"/>
+
+  </StackPanel>
+  <ScrollViewer Grid.Row="1" Style="{StaticResource PageScroll}">
+  <Border Margin="{StaticResource PageBodyPadding}" MaxWidth="{StaticResource PageContentWidth}">
+  <StackPanel>
+    <!-- плитки запуска: события разных видов можно вести одновременно (рация, предметы, прогулы) -->
+    <StackPanel Margin="0,18,0,0">
+      <ItemsControl ItemsSource="{Binding Tiles}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border Style="{StaticResource Tile}" Margin="0,0,10,0">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,10,0,0">
+                  <Button Content="Начать" Style="{StaticResource AccentButton}" Padding="18,8" Command="{Binding StartCommand}" IsEnabled="{Binding CanStart}"/>
+                  <Button Content="Сбросить откат" Style="{StaticResource PillButton}" Padding="12,8" Margin="8,0,0,0" Command="{Binding ResetWaitCommand}"
+                          ToolTip="Резервная кнопка: убрать откат, если он завис или не нужен"
+                          Visibility="{Binding HasWait, Converter={StaticResource BoolToVis}}"/>
+                </StackPanel>
+                <StackPanel>
+                  <TextBlock Text="{Binding Title}" FontSize="{StaticResource FontLead}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                  <TextBlock Text="{Binding Hint}" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,4,0,0" MinHeight="48"/>
+                  <TextBlock Text="{Binding Progress}" Margin="0,8,0,0"/>
+                  <TextBlock Text="{Binding Note}" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,2,0,0"
+                             Visibility="{Binding HasNote, Converter={StaticResource BoolToVis}}"/>
+                  <TextBlock Text="{Binding Wait}" Foreground="{DynamicResource ErrBrush}" Margin="0,2,0,0"
+                             Visibility="{Binding HasWait, Converter={StaticResource BoolToVis}}"/>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock Text="{Binding PlannedText}" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,12,0,0"
+                 Visibility="{Binding HasPlanned, Converter={StaticResource BoolToVis}}"/>
+    </StackPanel>
+
+    <!-- вкладки идущих событий: кадры идут в выбранное -->
+    <ItemsControl ItemsSource="{Binding Tabs}" Margin="0,14,0,0" Visibility="{Binding HasTabs, Converter={StaticResource BoolToVis}}">
+      <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <Button Command="{Binding SelectCommand}" Margin="0,0,8,0" Padding="0" Style="{StaticResource PillButton}" ToolTip="Кадры идут в выбранное событие">
+            <Border CornerRadius="{StaticResource RadiusPill}" Padding="16,8">
+              <Border.Style>
+                <Style TargetType="Border">
+                  <Setter Property="Background" Value="Transparent"/>
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsFocused}" Value="True">
+                      <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Border.Style>
+              <TextBlock Text="{Binding Title}" FontWeight="SemiBold">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding IsFocused}" Value="True">
+                        <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
+            </Border>
+          </Button>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <!-- событие идёт -->
+    <Border Style="{StaticResource Tile}" Margin="0,18,0,0"
+            Visibility="{Binding HasActive, Converter={StaticResource BoolToVis}}">
+      <StackPanel>
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Content="Завершить событие" Style="{StaticResource AccentButton}" Padding="18,8" Command="{Binding EndCommand}" Margin="0"/>
+          <Button DockPanel.Dock="Right" Content="{Binding PauseText}" Style="{StaticResource PillButton}" Padding="16,8" Command="{Binding PauseCommand}" Margin="0,0,8,0"
+                  ToolTip="Кадры в событие не идут (например, во время дежурства). Таймер до следующего сотрудника продолжает идти."/>
+          <TextBlock Text="{Binding ActiveTitle}" FontSize="{StaticResource FontDialogTitle}" FontWeight="Bold" VerticalAlignment="Center"/>
+        </DockPanel>
+
+        <TextBlock Text="{Binding StepText}" FontSize="{StaticResource FontLead}" FontWeight="SemiBold" Margin="0,14,0,8"/>
+        <ItemsControl ItemsSource="{Binding Steps}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Button Command="{Binding SelectCommand}" Margin="0,0,6,6" Padding="12,5">
+                <Button.Style>
+                  <Style TargetType="Button" BasedOn="{StaticResource PillButton}">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                        <Setter Property="FontWeight" Value="Bold"/>
+                        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                        <Setter Property="BorderThickness" Value="0,0,0,2"/>
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </Button.Style>
+                <TextBlock Text="{Binding Label}"/>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+          <Button Style="{StaticResource PillButton}" Padding="14,6" Command="{Binding PrevStepCommand}"><ui:IconText Text="Назад" Glyph="{StaticResource IconChevronLeft}"/></Button>
+          <Button Style="{StaticResource PillButton}" Padding="14,6" Command="{Binding NextStepCommand}"><ui:IconText Text="Дальше" Glyph="{StaticResource IconChevronRight}" Trailing="True"/></Button>
+          <TextBlock Text="{Binding HotkeyHint}" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="6,0,0,0" TextWrapping="Wrap"/>
+        </StackPanel>
+        <TextBlock Text="{Binding StepHint}" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+        <TextBlock Text="{Binding AbsenceText}" FontWeight="SemiBold" Margin="0,8,0,0"
+                   Visibility="{Binding HasAbsenceText, Converter={StaticResource BoolToVis}}"/>
+
+        <StackPanel Visibility="{Binding ShowPeople, Converter={StaticResource BoolToVis}}" Margin="0,16,0,0">
+          <TextBlock Text="{Binding PeopleCounterText}" FontWeight="SemiBold" Margin="0,0,0,6"
+                     Visibility="{Binding HasPeopleCounter, Converter={StaticResource BoolToVis}}"/>
+          <TextBlock Text="{Binding NextCallText}" FontWeight="SemiBold" Margin="0,0,0,8"
+                     Visibility="{Binding HasNextCall, Converter={StaticResource BoolToVis}}"/>
+          <TextBlock Text="Сотрудник" Style="{StaticResource MutedText}" Margin="0,0,0,6"/>
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Content="{Binding AddButtonText}" Style="{StaticResource AccentButton}" Padding="18,8" Margin="8,0,0,0" Command="{Binding AddPersonCommand}"/>
+            <Button DockPanel.Dock="Right" Content="Отмена" Style="{StaticResource PillButton}" Padding="14,8" Margin="8,0,0,0" Command="{Binding CancelEditCommand}"
+                    Visibility="{Binding IsEditing, Converter={StaticResource BoolToVis}}"/>
+            <TextBox Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}">
+              <TextBox.InputBindings><KeyBinding Key="Return" Command="{Binding AddPersonCommand}"/></TextBox.InputBindings>
+            </TextBox>
+          </DockPanel>
+          <ItemsControl ItemsSource="{Binding People}" Margin="0,10,0,0">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Background="{DynamicResource PanelBrush}" CornerRadius="{StaticResource RadiusM}" Padding="12,8" Margin="0,0,0,6">
+                  <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
+                      <Button ToolTip="Изменить имя" AutomationProperties.Name="Изменить имя" Style="{StaticResource PillButton}" Padding="10,5" Margin="0,0,4,0" Command="{Binding EditCommand}"><ui:LineIcon Glyph="{StaticResource IconEdit}" Size="16"/></Button>
+                      <Button ToolTip="Убрать сотрудника" AutomationProperties.Name="Убрать сотрудника" Style="{StaticResource PillButton}" Padding="10,5" Command="{Binding RemoveCommand}"><ui:LineIcon Glyph="{StaticResource IconClose}" Size="16"/></Button>
+                    </StackPanel>
+                    <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding Outcomes}">
+                      <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Button Content="{Binding Label}" Command="{Binding Command}" Padding="12,5" Margin="6,0,0,0">
+                            <Button.Style>
+                              <Style TargetType="Button" BasedOn="{StaticResource PillButton}">
+                                <Style.Triggers>
+                                  <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                    <Setter Property="FontWeight" Value="Bold"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource OkBrush}"/>
+                                    <Setter Property="BorderBrush" Value="{DynamicResource OkBrush}"/>
+                                    <Setter Property="BorderThickness" Value="0,0,0,2"/>
+                                  </DataTrigger>
+                                </Style.Triggers>
+                              </Style>
+                            </Button.Style>
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <StackPanel VerticalAlignment="Center">
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding Time}" Style="{StaticResource MutedText}" Margin="10,0,0,0"/>
+                        <TextBlock Text="{Binding Status}" Margin="10,0,0,0" Visibility="{Binding HasStatus, Converter={StaticResource BoolToVis}}">
+                          <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+                              <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                  <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                                  <Setter Property="FontWeight" Value="SemiBold"/>
+                                </DataTrigger>
+                              </Style.Triggers>
+                            </Style>
+                          </TextBlock.Style>
+                        </TextBlock>
+                      </StackPanel>
+                      <TextBlock Text="{Binding RepeatText}" Foreground="{DynamicResource AccentBrush}" Margin="0,2,0,0"
+                                 Visibility="{Binding HasRepeat, Converter={StaticResource BoolToVis}}"/>
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="0,10,0,0"
+               Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}">
+      <TextBlock.Style>
+        <Style TargetType="TextBlock">
+          <Setter Property="Foreground" Value="{DynamicResource ErrBrush}"/>
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding MessageIsInfo}" Value="True">
+              <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </TextBlock.Style>
+    </TextBlock>
+
+    <Border Style="{StaticResource Row}" Margin="0,18,0,0">
+      <CheckBox Style="{StaticResource SwitchStyle}" Content="{Binding WeeklyText}" IsChecked="{Binding WeeklySent, Mode=TwoWay}"/>
+    </Border>
+
+    <StackPanel Visibility="{Binding HasBriefings, Converter={StaticResource BoolToVis}}">
+      <TextBlock Text="Брифинги недели (организатор)" Style="{StaticResource SectionLabel}" Margin="0,22,0,8"/>
+      <ItemsControl ItemsSource="{Binding Briefings}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border Style="{StaticResource Row}" Margin="0,0,0,6">
+              <DockPanel>
+                <CheckBox DockPanel.Dock="Right" Style="{StaticResource SwitchStyle}" Content="Отчёт залит" IsChecked="{Binding ReportPosted, Mode=TwoWay}" IsEnabled="{Binding CanPost}"
+                          ToolTip="{Binding PostHint}" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Text="{Binding Summary}" Style="{StaticResource MutedText}" FontSize="{StaticResource FontSmall}" Margin="0,2,0,0"/>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+
+    <TextBlock Text="На этой неделе" Style="{StaticResource SectionLabel}" Margin="0,22,0,8"/>
+    <ui:EmptyState Compact="True" Title="Завершённых событий пока нет"
+                   Text="Начните проверку выше: когда она закончится, здесь можно будет отметить, что отчёт залит."
+                   Visibility="{Binding HasNoRecent, Converter={StaticResource BoolToVis}}"/>
+    <ItemsControl ItemsSource="{Binding Recent}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <Border Style="{StaticResource Row}" Margin="0,0,0,6">
+            <DockPanel>
+              <CheckBox DockPanel.Dock="Right" Style="{StaticResource SwitchStyle}" Content="Отчёт залит" IsChecked="{Binding ReportPosted, Mode=TwoWay}" VerticalAlignment="Center" Margin="16,0,0,0"/>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding Summary}" Style="{StaticResource MutedText}" FontSize="{StaticResource FontSmall}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </StackPanel>
+  </Border>
+  </ScrollViewer>
+  </Grid>
+</UserControl>

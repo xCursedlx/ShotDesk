@@ -1,0 +1,27 @@
+<Window x:Class="ShotDesk.UI.ConfirmWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:ShotDesk.UI"
+        Title="ShotDesk" Width="520" SizeToContent="Height" MaxHeight="760" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" Foreground="{DynamicResource TextBrush}"
+        FontFamily="Segoe UI" FontSize="{StaticResource FontBody}">
+  <ui:DialogShell Floating="True" x:Name="Shell" Margin="14">
+    <ui:DialogShell.Icon>
+      <Border x:Name="IconBox" Width="44" Height="44" CornerRadius="{StaticResource RadiusRound}"
+              Background="{DynamicResource Panel2Brush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2">
+        <TextBlock x:Name="IconText" Text="?" FontSize="{StaticResource FontTitle}" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0"/>
+      </Border>
+    </ui:DialogShell.Icon>
+    <ui:DialogShell.Footer>
+      <StackPanel Orientation="Horizontal">
+        <Button Style="{StaticResource PillButton}" x:Name="NoButton" Content="Отмена" MinWidth="92" IsCancel="True" Click="No_Click"/>
+        <Button Style="{StaticResource PillButton}" x:Name="YesButton" Content="Да" MinWidth="92" Margin="0" Click="Yes_Click"/>
+      </StackPanel>
+    </ui:DialogShell.Footer>
+    <ScrollViewer x:Name="DetailScroll" MaxHeight="340" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="62,0,0,0">
+      <TextBlock x:Name="DetailText" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,0,8,0"/>
+    </ScrollViewer>
+  </ui:DialogShell>
+</Window>

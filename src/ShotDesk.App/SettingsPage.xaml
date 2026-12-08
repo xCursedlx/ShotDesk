@@ -1,0 +1,974 @@
+﻿<UserControl x:Class="ShotDesk.UI.SettingsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:ShotDesk.ViewModels;assembly=ShotDesk.ViewModels"
+             xmlns:ui="clr-namespace:ShotDesk.UI"
+             Foreground="{DynamicResource TextBrush}" FontFamily="Segoe UI" FontSize="{StaticResource FontBody}" Focusable="True">
+  <UserControl.InputBindings>
+    <KeyBinding Key="S" Modifiers="Ctrl" Command="{Binding SaveCommand}"/>
+  </UserControl.InputBindings>
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+    <ui:InverseBoolToVisibility x:Key="InvBoolToVis"/>
+
+    <Style x:Key="SectionTitle" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="24"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Margin" Value="0,0,0,6"/>
+    </Style>
+    <Style x:Key="Hint" TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+      <Setter Property="FontSize" Value="11.5"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="Margin" Value="0,4,0,0"/>
+    </Style>
+    <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+      <Setter Property="Margin" Value="0,14,0,6"/>
+    </Style>
+
+    <!-- Состав отчёта: короткие метки-переключатели в ряд -->
+    <ItemsPanelTemplate x:Key="ChipWrap"><WrapPanel/></ItemsPanelTemplate>
+    <DataTemplate x:Key="ReportChip">
+      <CheckBox Style="{StaticResource ChipCheck}" Content="{Binding Title}" IsChecked="{Binding IsOn, Mode=TwoWay}"/>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="Auto"/>
+      <ColumnDefinition Width="*"/>
+    </Grid.ColumnDefinitions>
+
+    <!-- Меню разделов: в классическом стиле только названия, в новом значки и пояснения (стиль SettingsNavItem) -->
+    <ScrollViewer Grid.Column="0" Style="{StaticResource SettingsNavScroll}">
+      <StackPanel KeyboardNavigation.TabNavigation="Once">
+        <TextBlock Text="Настройки" FontSize="{StaticResource FontPageTitle}" FontWeight="Bold" Margin="{StaticResource SettingsNavTitleGap}"/>
+        <ui:SettingsNavItem x:Name="Nav0" Content="Основное" Glyph="{StaticResource IconBuilding}" Caption="Отдел, ранг, папка, запуск" Tag="0" IsChecked="True" Checked="Nav_Click"/>
+        <ui:SettingsNavItem x:Name="Nav1" Content="Внешний вид" Glyph="{StaticResource IconSun}" Caption="Стиль, тема, плашка в игре" Tag="1" Checked="Nav_Click"/>
+        <ui:SettingsNavItem x:Name="Nav2" Content="Съёмка и камера" Glyph="{StaticResource IconCamera}" Caption="Игра, бодикамера, смены" Tag="2" Checked="Nav_Click"/>
+        <ui:SettingsNavItem x:Name="Nav3" Content="Клавиши" Glyph="{StaticResource IconKeyboard}" Caption="Места, заметки, плашка, шаги" Tag="3" Checked="Nav_Click"/>
+        <ui:SettingsNavItem x:Name="Nav4" Content="Напоминания" Glyph="{StaticResource IconBell}" Caption="Карточки, звуки, дежурство" Tag="4" Checked="Nav_Click"/>
+        <ui:SettingsNavItem x:Name="Nav5" Content="Действия и баллы" Glyph="{StaticResource IconClipboard}" Caption="Папки, плашки, цены" Tag="5" Checked="Nav_Click"/>
+        <ui:SettingsNavItem x:Name="Nav6" Content="Облако" Glyph="{StaticResource IconCloud}" Caption="Куда и что выкладывать" Tag="6" Checked="Nav_Click"/>
+        <ui:SettingsNavItem x:Name="Nav7" Content="Данные" Glyph="{StaticResource IconData}" Caption="Копии, обновления, место" Tag="7" Checked="Nav_Click"/>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Содержимое разделов -->
+    <Border Grid.Column="1" Style="{StaticResource Card}" Margin="8,18,22,18" Padding="0">
+    <Grid>
+    <ScrollViewer x:Name="Body" Style="{StaticResource OverlayScroll}" Padding="32,24,56,14">
+      <Grid Margin="{StaticResource SettingsBottomRoom}">
+        <!-- 0. Основное -->
+        <StackPanel x:Name="Sec0">
+          <TextBlock Text="Основное" Style="{StaticResource SectionTitle}"/>
+          <ui:SettingsColumns>
+            <ui:SettingsGroup Header="КТО ВЫ" Wide="True">
+              <StackPanel>
+                <ui:SettingRow Label="Отдел" Wide="True" First="True" Help="От отдела зависят цель на неделю, нормы и разделы программы.">
+                  <ListBox Style="{StaticResource CardList}" ItemsSource="{x:Static vm:SettingsVM.DepartmentChoices}" SelectedValuePath="Value"
+                           SelectedValue="{Binding Department, Mode=TwoWay}" AutomationProperties.Name="Отдел"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Ранг" Wide="True">
+                  <ListBox Style="{StaticResource NumberList}" ItemsSource="{Binding Ranks}" SelectedItem="{Binding Rank, Mode=TwoWay}"
+                           AutomationProperties.Name="Ранг"/>
+                </ui:SettingRow>
+                <TextBlock Style="{StaticResource Hint}" Text="{Binding DepartmentNote}" Margin="{StaticResource GroupNoteGap}"/>
+              </StackPanel>
+            </ui:SettingsGroup>
+            <ui:SettingsGroup Header="ПРОГРАММА" Wide="True">
+              <StackPanel>
+                <ui:SettingRow Label="Когда закрываете окно" Wide="True" First="True"
+                               Help="Чтобы закрыть программу совсем, используйте значок в трее → «Выход». Горячие клавиши и напоминания работают, пока программа запущена.">
+                  <ListBox Style="{StaticResource CardList}" ItemsSource="{x:Static vm:SettingsVM.CloseChoices}" SelectedValuePath="Value"
+                           SelectedValue="{Binding CloseBehavior, Mode=TwoWay}" AutomationProperties.Name="Когда закрываете окно"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Запускать вместе с Windows" Help="Программа запускается свёрнутой в трей.">
+                  <CheckBox Style="{StaticResource SwitchStyle}" Margin="{StaticResource SwitchOnlyTrim}" IsChecked="{Binding AutoStartEnabled, Mode=TwoWay}" IsEnabled="{Binding AutoStartAvailable}"
+                            AutomationProperties.Name="Запускать вместе с Windows"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Папка со скриншотами" Wide="True" Badge="перезапуск"
+                               Help="Если сменить папку, программа перезапустится. Уже сохранённые скриншоты останутся на месте.">
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <TextBox Text="{Binding RootFolder, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Папка со скриншотами"/>
+                    <Button Grid.Column="1" Content="Выбрать…" Margin="{StaticResource FieldButtonGap}" Click="Browse_Click"/>
+                  </Grid>
+                </ui:SettingRow>
+              </StackPanel>
+            </ui:SettingsGroup>
+          </ui:SettingsColumns>
+        </StackPanel>
+
+        <!-- 1. Внешний вид -->
+        <StackPanel x:Name="Sec1" Visibility="Collapsed">
+          <TextBlock Text="Внешний вид" Style="{StaticResource SectionTitle}"/>
+          <ui:SettingsColumns>
+            <ui:SettingsGroup Header="СТИЛЬ И ТЕМА" Wide="True">
+              <StackPanel>
+                <ui:SettingRow Label="Стиль интерфейса" Wide="True" First="True" Badge="перезапуск">
+                  <StackPanel>
+                    <!-- две равные карточки на всю ширину, как у темы: схема слева, название и описание справа -->
+                    <UniformGrid Rows="1">
+                      <RadioButton Style="{StaticResource ChoiceCard}" GroupName="UiStyle" IsChecked="{Binding UiStyleIsClassic, Mode=TwoWay}" Margin="{StaticResource StylePairFirst}" AutomationProperties.Name="Стиль: классический">
+                        <Grid>
+                          <Grid.ColumnDefinitions><ColumnDefinition Width="3*" MaxWidth="{StaticResource StyleCardWidth}"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
+                          <Viewbox StretchDirection="DownOnly">
+                            <ui:UiStylePreview Kind="classic"/>
+                          </Viewbox>
+                          <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="{StaticResource StyleTextGap}">
+                            <TextBlock Text="Классический" FontWeight="SemiBold" FontSize="{StaticResource FontLead}"/>
+                            <TextBlock Style="{StaticResource Hint}" Text="Разделы кнопками в шапке, смена и баллы слева."/>
+                          </StackPanel>
+                        </Grid>
+                      </RadioButton>
+                      <RadioButton Style="{StaticResource ChoiceCard}" GroupName="UiStyle" IsChecked="{Binding UiStyleIsNew, Mode=TwoWay}" Margin="{StaticResource StylePairSecond}" AutomationProperties.Name="Стиль: новый">
+                        <Grid>
+                          <Grid.ColumnDefinitions><ColumnDefinition Width="3*" MaxWidth="{StaticResource StyleCardWidth}"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
+                          <Viewbox StretchDirection="DownOnly">
+                            <ui:UiStylePreview Kind="new"/>
+                          </Viewbox>
+                          <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="{StaticResource StyleTextGap}">
+                            <TextBlock Text="Новый" FontWeight="SemiBold" FontSize="{StaticResource FontLead}"/>
+                            <TextBlock Style="{StaticResource Hint}" Text="Разделы на боковой панели, данные кадра справа."/>
+                          </StackPanel>
+                        </Grid>
+                      </RadioButton>
+                    </UniformGrid>
+                    <ui:Callout Title="{Binding UiStyleNote}" Margin="{StaticResource BlockGap}" MaxWidth="{StaticResource StyleCalloutWidth}" HorizontalAlignment="Left"
+                                Visibility="{Binding UiStyleChanged, Converter={StaticResource BoolToVis}}"/>
+                  </StackPanel>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Тема" Wide="True">
+                  <ListBox Style="{StaticResource CardList}" ItemsSource="{x:Static vm:SettingsVM.SchemeChoices}" SelectedValuePath="Value"
+                           SelectedValue="{Binding ThemeScheme, Mode=TwoWay}" AutomationProperties.Name="Тема"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Оттенок: день и ночь"
+                               Help="В режиме «Авто» оттенок темы меняется по московскому времени вместе со сменой: границы смен задаются в разделе «Съёмка и камера». Это работает и в тёмной, и в светлой теме.">
+                  <ListBox Style="{StaticResource SegList}" ItemsSource="{x:Static vm:SettingsVM.ThemeChoices}" SelectedValuePath="Value"
+                           SelectedValue="{Binding ThemeMode, Mode=TwoWay}" AutomationProperties.Name="Оттенок: день и ночь"/>
+                </ui:SettingRow>
+              </StackPanel>
+            </ui:SettingsGroup>
+
+            <ui:SettingsGroup Header="ПЛАШКА ПОВЕРХ ИГРЫ">
+              <StackPanel>
+                <ui:SettingRow Label="Показывать плашку с событием" First="True"
+                               Help="Небольшая плашка в углу экрана игры: что сейчас снимается (шаг рации, кадры прогулов, дежурство, брифинг). Видна только когда игра в фокусе и есть идущее событие, не берёт фокус и пропускает клики в игру. По умолчанию включена у HAD.">
+                  <CheckBox Style="{StaticResource SwitchStyle}" Margin="{StaticResource SwitchOnlyTrim}" IsChecked="{Binding HudEnabled, Mode=TwoWay}" AutomationProperties.Name="Показывать плашку с событием"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Где на экране" Wide="True">
+                  <!-- Схема экрана игры: четыре угла и расстановка мышью в середине -->
+                  <Border Style="{StaticResource HudScreen}" IsEnabled="{Binding HudEnabled}">
+                    <Grid>
+                      <RadioButton Style="{StaticResource HudSpot}" GroupName="HudSpot" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                   IsChecked="{Binding HudAtTopLeft, Mode=TwoWay}" ToolTip="Левый верхний" AutomationProperties.Name="Плашка: левый верхний угол"/>
+                      <RadioButton Style="{StaticResource HudSpot}" GroupName="HudSpot" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                   IsChecked="{Binding HudAtTopRight, Mode=TwoWay}" ToolTip="Правый верхний" AutomationProperties.Name="Плашка: правый верхний угол"/>
+                      <RadioButton Style="{StaticResource HudSpot}" GroupName="HudSpot" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                                   IsChecked="{Binding HudAtBottomLeft, Mode=TwoWay}" ToolTip="Левый нижний" AutomationProperties.Name="Плашка: левый нижний угол"/>
+                      <RadioButton Style="{StaticResource HudSpot}" GroupName="HudSpot" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                   IsChecked="{Binding HudAtBottomRight, Mode=TwoWay}" ToolTip="Правый нижний" AutomationProperties.Name="Плашка: правый нижний угол"/>
+                      <Button Style="{StaticResource HudFreeButton}" Command="{Binding PlaceHudCommand}"
+                              ToolTip="Плашка появится на экране игры: перетащите её куда удобно, двойной щелчок — готово. Положение применится после «Сохранить»."/>
+                    </Grid>
+                  </Border>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Размер">
+                  <ListBox Style="{StaticResource SegList}" ItemsSource="{x:Static vm:SettingsVM.HudSizeChoices}" SelectedValuePath="Value"
+                           SelectedValue="{Binding HudSize, Mode=TwoWay}" IsEnabled="{Binding HudEnabled}" AutomationProperties.Name="Размер плашки"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Прозрачность">
+                  <StackPanel Orientation="Horizontal">
+                    <Slider Minimum="40" Maximum="100" Width="{StaticResource SliderWidth}" VerticalAlignment="Center" TickFrequency="5" IsSnapToTickEnabled="True"
+                            Value="{Binding HudOpacityPct, Mode=TwoWay}" IsEnabled="{Binding HudEnabled}" AutomationProperties.Name="Прозрачность плашки"/>
+                    <TextBlock Style="{StaticResource SliderValue}" Text="{Binding HudOpacityPct, StringFormat={}{0} %}"/>
+                  </StackPanel>
+                </ui:SettingRow>
+              </StackPanel>
+            </ui:SettingsGroup>
+
+            <ui:SettingsGroup Header="ОКНА И АНИМАЦИИ">
+              <StackPanel>
+                <ui:SettingRow Label="«На проверку» на всё окно" First="True"
+                               Help="По умолчанию разбор открывается карточкой по центру главного окна, фон затемняется. Если хочется рассмотреть кадры крупнее, включите это: страница займёт всё окно.">
+                  <CheckBox Style="{StaticResource SwitchStyle}" Margin="{StaticResource SwitchOnlyTrim}" IsChecked="{Binding ReviewFullscreen, Mode=TwoWay}" AutomationProperties.Name="«На проверку» на всё окно"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Заметки вместе с главным окном"
+                               Help="Окно заметок появляется рядом каждый раз, когда открывается ShotDesk. Если его закрыть, оно останется скрытым до следующего открытия главного окна; вернуть его можно кнопкой с листом в шапке или из меню в трее.">
+                  <CheckBox Style="{StaticResource SwitchStyle}" Margin="{StaticResource SwitchOnlyTrim}" IsChecked="{Binding NotesWithMain, Mode=TwoWay}" AutomationProperties.Name="Заметки вместе с главным окном"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Анимации страниц" Wide="True" Help="Если страницы открываются рывками, выключите анимации. Изменения применяются сразу после сохранения.">
+                  <ListBox Style="{StaticResource SegList}" ItemsSource="{x:Static vm:SettingsVM.AnimationChoices}" SelectedValuePath="Value"
+                           SelectedValue="{Binding AnimationMode, Mode=TwoWay}" AutomationProperties.Name="Анимации страниц"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Затемнение за страницей" Wide="True" Help="Затемнение работает и без анимаций.">
+                  <ListBox Style="{StaticResource SegList}" ItemsSource="{x:Static vm:SettingsVM.DimChoices}" SelectedValuePath="Value"
+                           SelectedValue="{Binding PageDim, Mode=TwoWay}" AutomationProperties.Name="Затемнение за страницей"/>
+                </ui:SettingRow>
+              </StackPanel>
+            </ui:SettingsGroup>
+          </ui:SettingsColumns>
+        </StackPanel>
+
+        <!-- 2. Съёмка и камера -->
+        <StackPanel x:Name="Sec2" Visibility="Collapsed">
+          <TextBlock Text="Съёмка и камера" Style="{StaticResource SectionTitle}"/>
+          <ui:SettingsColumns>
+            <ui:SettingsGroup Header="СНИМОК">
+              <StackPanel>
+                <ui:SettingRow Label="Что снимать" First="True" Help="Обычно хватает окна игры. Весь экран нужен, если игра в безрамочном режиме на весь монитор и окно не находится.">
+                  <ListBox Style="{StaticResource SegList}" ItemsSource="{x:Static vm:SettingsVM.CaptureChoices}" SelectedValuePath="Value"
+                           SelectedValue="{Binding CaptureFullScreen, Mode=TwoWay}" AutomationProperties.Name="Что снимать"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Клавиши только когда игра в фокусе" Help="Программа реагирует на клавиши, только когда окно игры в фокусе.">
+                  <CheckBox Style="{StaticResource SwitchStyle}" Margin="{StaticResource SwitchOnlyTrim}" AutomationProperties.Name="Клавиши только когда игра в фокусе"
+                            IsChecked="{Binding OnlyWhenGameFocused, Mode=TwoWay}"/>
+                </ui:SettingRow>
+              </StackPanel>
+            </ui:SettingsGroup>
+            <ui:SettingsGroup Header="БОДИКАМЕРА">
+              <StackPanel>
+                <ui:SettingRow Label="Проверять при скриншоте, что камера пишет" First="True" Help="Счётчик на плашке сверяется с прошлым снимком или проверкой камеры: за минуту он должен вырасти на минуту. Не растёт или заметно отстаёт: камера выключалась, и кадр уходит «На проверку». Сохранение снимка не задерживается.">
+                  <CheckBox Style="{StaticResource SwitchStyle}" Margin="{StaticResource SwitchOnlyTrim}" AutomationProperties.Name="Проверять при скриншоте, что камера пишет"
+                            IsChecked="{Binding VerifyBodycamRunning, Mode=TwoWay}"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Нет красной точки записи: камера выключена" Help="У включённой камеры рядом с названием горит красная точка. Её нет: кадр уходит «На проверку», даже если счётчик ещё не успел отстать.">
+                  <CheckBox Style="{StaticResource SwitchStyle}" Margin="{StaticResource SwitchOnlyTrim}" AutomationProperties.Name="Нет красной точки записи: камера выключена"
+                            IsChecked="{Binding VerifyRecordingDot, Mode=TwoWay}" IsEnabled="{Binding VerifyBodycamRunning}"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Проверять камеру каждые">
+                  <ui:NumberStepper Value="{Binding CameraCheckMinutes}" Minimum="1" Maximum="1440" Unit="мин" AutomationProperties.Name="Проверять камеру каждые"/>
+                </ui:SettingRow>
+              </StackPanel>
+            </ui:SettingsGroup>
+            <ui:SettingsGroup Header="СМЕНЫ ПО МСК" Wide="True">
+              <StackPanel>
+                <WrapPanel>
+                <ui:SettingRow Label="День с" First="True" Wide="True" Margin="{StaticResource FieldColumnGap}">
+                  <ui:NumberStepper Value="{Binding DayShiftStartHour}" Minimum="0" Maximum="22" Unit="ч" AutomationProperties.Name="День с"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Ночь с" First="True" Wide="True" Margin="{StaticResource FieldColumnGap}">
+                  <ui:NumberStepper Value="{Binding NightShiftStartHour}" Minimum="1" Maximum="23" Unit="ч" AutomationProperties.Name="Ночь с"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Ночь в субботу с" First="True" Wide="True" Margin="{StaticResource FieldColumnGap}">
+                  <ui:NumberStepper Value="{Binding SaturdayNightStartHour}" Minimum="1" Maximum="23" Unit="ч" AutomationProperties.Name="Ночь в субботу с"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Ночь в воскресенье с" First="True" Wide="True" Margin="{StaticResource FieldColumnGap}">
+                  <ui:NumberStepper Value="{Binding SundayNightStartHour}" Minimum="1" Maximum="23" Unit="ч" AutomationProperties.Name="Ночь в воскресенье с"/>
+                </ui:SettingRow>
+                </WrapPanel>
+                <TextBlock Style="{StaticResource Hint}" Margin="{StaticResource GroupNoteGap}" Text="По умолчанию день с 8:00 до 22:00, в субботу до 21:00, в воскресенье до 20:00. От смены зависят папки «День» и «Ночь», баллы за ПМП и справки и оттенок темы."/>
+              </StackPanel>
+            </ui:SettingsGroup>
+            <ui:SettingsGroup Header="ДОПОЛНИТЕЛЬНО" Wide="True">
+              <StackPanel>
+                <ToggleButton x:Name="CameraMore" Style="{StaticResource DisclosureButton}" Margin="{StaticResource DisclosureInGroupGap}" Content="Процесс игры и перепроверка счётчика"/>
+                <StackPanel Visibility="{Binding IsChecked, ElementName=CameraMore, Converter={StaticResource BoolToVis}}">
+                <ui:SettingRow Label="Процесс игры" Help="Для GTA 5 это GTA5 (без .exe).">
+                  <TextBox Text="{Binding GameProcessName, UpdateSourceTrigger=PropertyChanged}" Width="{StaticResource FieldWidthM}" AutomationProperties.Name="Процесс игры"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Перечитать счётчик через 3 с, если сверить не с чем" Help="Нужно только для первого снимка после запуска программы. Такой снимок сохраняется на 3–6 секунд дольше. По умолчанию выключено: первый снимок принимается по плашке.">
+                  <CheckBox Style="{StaticResource SwitchStyle}" Margin="{StaticResource SwitchOnlyTrim}" AutomationProperties.Name="Перечитать счётчик через 3 с, если сверить не с чем"
+                            IsChecked="{Binding RecheckUnsureCameraShots, Mode=TwoWay}" IsEnabled="{Binding VerifyBodycamRunning}"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Повторить, если счётчик не прочитан, через">
+                  <ui:NumberStepper Value="{Binding CameraRetryMinutes}" Minimum="1" Maximum="1440" Unit="мин" AutomationProperties.Name="Повторить, если счётчик не прочитан, через"/>
+                </ui:SettingRow>
+                </StackPanel>
+              </StackPanel>
+            </ui:SettingsGroup>
+          </ui:SettingsColumns>
+        </StackPanel>
+
+        <!-- 3. Клавиши -->
+        <StackPanel x:Name="Sec3" Visibility="Collapsed">
+          <TextBlock Text="Клавиши" Style="{StaticResource SectionTitle}"/>
+          <ui:SettingsColumns>
+            <ui:SettingsGroup Header="СНИМОК ПО МЕСТУ">
+              <StackPanel>
+                <ui:SettingRow Label="Город" First="True" Help="Подходят цифровая клавиатура, F1–F24, буквы, цифры, стрелки, Insert/Delete/Home/End и знаки. Клавиша без Ctrl, Alt и Shift занимается только пока окно игры в фокусе, в других программах она работает как обычно (если включено «Клавиши только когда игра в фокусе»).">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBox Tag="City" IsReadOnly="True" Text="{Binding HotkeyCity, Mode=OneWay}" PreviewKeyDown="Hotkey_KeyDown" Width="{StaticResource HotkeyFieldWidth}" AutomationProperties.Name="Город"/>
+                    <Button Content="Очистить" Style="{StaticResource PillButton}" Padding="{StaticResource IconButtonPadding}" Margin="{StaticResource FieldButtonGap}" Tag="City" Click="ClearPlaceKey_Click"/>
+                  </StackPanel>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Сэнди-Шорс">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBox Tag="SandyShores" IsReadOnly="True" Text="{Binding HotkeySandy, Mode=OneWay}" PreviewKeyDown="Hotkey_KeyDown" Width="{StaticResource HotkeyFieldWidth}" AutomationProperties.Name="Сэнди-Шорс"/>
+                    <Button Content="Очистить" Style="{StaticResource PillButton}" Padding="{StaticResource IconButtonPadding}" Margin="{StaticResource FieldButtonGap}" Tag="SandyShores" Click="ClearPlaceKey_Click"/>
+                  </StackPanel>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Палето-Бэй">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBox Tag="Paleto" IsReadOnly="True" Text="{Binding HotkeyPaleto, Mode=OneWay}" PreviewKeyDown="Hotkey_KeyDown" Width="{StaticResource HotkeyFieldWidth}" AutomationProperties.Name="Палето-Бэй"/>
+                    <Button Content="Очистить" Style="{StaticResource PillButton}" Padding="{StaticResource IconButtonPadding}" Margin="{StaticResource FieldButtonGap}" Tag="Paleto" Click="ClearPlaceKey_Click"/>
+                  </StackPanel>
+                </ui:SettingRow>
+                <TextBlock Style="{StaticResource Hint}" Margin="{StaticResource GroupNoteGap}" Text="Нажмите в поле и затем клавишу или сочетание: Ctrl+Num7, Num7, F9. Для цифровой клавиатуры должен быть включён NumLock."/>
+              </StackPanel>
+            </ui:SettingsGroup>
+            <ui:SettingsGroup Header="ОКНА">
+              <StackPanel>
+                <ui:SettingRow Label="Показать или скрыть заметки" First="True" Help="Открывает и прячет окно заметок из любой программы, даже когда ShotDesk свёрнут в трей. Нужно сочетание с Ctrl, Alt, Shift или Win, например Ctrl+Alt+N.">
+                  <StackPanel Orientation="Horizontal">
+                    <Grid>
+                      <TextBox Tag="Notes" IsReadOnly="True" Text="{Binding NotesHotkey, Mode=OneWay}" PreviewKeyDown="Hotkey_KeyDown" Width="{StaticResource HotkeyFieldWidth}" AutomationProperties.Name="Показать или скрыть заметки"/>
+                      <TextBlock Text="не назначена" Foreground="{DynamicResource SubBrush}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="{StaticResource PlaceholderGap}"
+                                 Visibility="{Binding HasNotesHotkey, Converter={StaticResource InvBoolToVis}}"/>
+                    </Grid>
+                    <Button Content="Очистить" Style="{StaticResource PillButton}" Padding="{StaticResource IconButtonPadding}" Margin="{StaticResource FieldButtonGap}" Click="ClearNotesKey_Click" IsEnabled="{Binding HasNotesHotkey}"/>
+                  </StackPanel>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Показать или спрятать плашку" Help="Плашка поверх игры. Клавиша необязательна, например F9.">
+                  <StackPanel Orientation="Horizontal">
+                    <Grid>
+                      <TextBox Tag="Hud" IsReadOnly="True" Text="{Binding HudHotkey, Mode=OneWay}" PreviewKeyDown="Hotkey_KeyDown" Width="{StaticResource HotkeyFieldWidth}" AutomationProperties.Name="Показать или спрятать плашку"/>
+                      <TextBlock Text="не назначена" Foreground="{DynamicResource SubBrush}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="{StaticResource PlaceholderGap}"
+                                 Visibility="{Binding HasHudHotkey, Converter={StaticResource InvBoolToVis}}"/>
+                    </Grid>
+                    <Button Content="Очистить" Style="{StaticResource PillButton}" Padding="{StaticResource IconButtonPadding}" Margin="{StaticResource FieldButtonGap}" Click="ClearHudKey_Click" IsEnabled="{Binding HasHudHotkey}"/>
+                  </StackPanel>
+                </ui:SettingRow>
+              </StackPanel>
+            </ui:SettingsGroup>
+            <ui:SettingsGroup Header="СОБЫТИЯ HAD" Wide="True" Visibility="{Binding IsHad, Converter={StaticResource BoolToVis}}">
+              <StackPanel>
+                <WrapPanel>
+                <ui:SettingRow Label="Шаг назад" First="True" Wide="True" Margin="{StaticResource FieldColumnGap}">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBox Tag="HadPrev" IsReadOnly="True" Text="{Binding HadStepPrevKey, Mode=OneWay}" PreviewKeyDown="Hotkey_KeyDown" Width="{StaticResource HotkeyFieldWidth}" AutomationProperties.Name="Шаг назад"/>
+                    <Button Content="Очистить" Style="{StaticResource PillButton}" Padding="{StaticResource IconButtonPadding}" Margin="{StaticResource FieldButtonGap}" Click="ClearStepPrev_Click"/>
+                  </StackPanel>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Шаг вперёд" First="True" Wide="True" Margin="{StaticResource FieldColumnGap}">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBox Tag="HadNext" IsReadOnly="True" Text="{Binding HadStepNextKey, Mode=OneWay}" PreviewKeyDown="Hotkey_KeyDown" Width="{StaticResource HotkeyFieldWidth}" AutomationProperties.Name="Шаг вперёд"/>
+                    <Button Content="Очистить" Style="{StaticResource PillButton}" Padding="{StaticResource IconButtonPadding}" Margin="{StaticResource FieldButtonGap}" Click="ClearStepNext_Click"/>
+                  </StackPanel>
+                </ui:SettingRow>
+                </WrapPanel>
+                <TextBlock Style="{StaticResource Hint}" Margin="{StaticResource GroupNoteGap}" Text="Переключают шаг идущего события (вызов в рацию, 10-20, 10-4 и т. д.). Без клавиши шаги меняются кнопками на странице события."/>
+              </StackPanel>
+            </ui:SettingsGroup>
+            <ui:SettingsGroup Header="КЛАВИШИ В ОКНЕ ПРОГРАММЫ" Wide="True">
+              <StackPanel>
+                <ToggleButton x:Name="KeysReference" Style="{StaticResource DisclosureButton}" Margin="{StaticResource DisclosureInGroupGap}" Content="Показать список"/>
+                <StackPanel Visibility="{Binding IsChecked, ElementName=KeysReference, Converter={StaticResource BoolToVis}}">
+          <TextBlock Text="С КАДРОМ" Style="{StaticResource SectionLabel}" Margin="2,14,0,8"/>
+          <WrapPanel>
+              <Grid Width="400" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource KeyCap}" Width="150" Padding="8,4"><TextBlock Text="Enter" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="{StaticResource FontSmall}"/></Border>
+                <TextBlock Grid.Column="1" Text="Открыть скриншот; в вопросах и панели переноса: подтвердить" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" Style="{StaticResource MutedText}"/>
+              </Grid>
+              <Grid Width="400" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource KeyCap}" Width="150" Padding="8,4"><TextBlock Text="Del" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="{StaticResource FontSmall}"/></Border>
+                <TextBlock Grid.Column="1" Text="В корзину выбранный скриншот" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" Style="{StaticResource MutedText}"/>
+              </Grid>
+              <Grid Width="400" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource KeyCap}" Width="150" Padding="8,4"><TextBlock Text="Ctrl+C" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="{StaticResource FontSmall}"/></Border>
+                <TextBlock Grid.Column="1" Text="Копировать картинку в буфер" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" Style="{StaticResource MutedText}"/>
+              </Grid>
+              <Grid Width="400" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource KeyCap}" Width="150" Padding="8,4"><TextBlock Text="Ctrl+M" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="{StaticResource FontSmall}"/></Border>
+                <TextBlock Grid.Column="1" Text="Перенести" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" Style="{StaticResource MutedText}"/>
+              </Grid>
+              <Grid Width="400" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource KeyCap}" Width="150" Padding="8,4"><TextBlock Text="Ctrl+Shift+M" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="{StaticResource FontSmall}"/></Border>
+                <TextBlock Grid.Column="1" Text="В свою папку" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" Style="{StaticResource MutedText}"/>
+              </Grid>
+              <Grid Width="400" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource KeyCap}" Width="150" Padding="8,4"><TextBlock Text="Ctrl+Shift+P" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="{StaticResource FontSmall}"/></Border>
+                <TextBlock Grid.Column="1" Text="Вернуть на проверку" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" Style="{StaticResource MutedText}"/>
+              </Grid>
+              <Grid Width="400" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource KeyCap}" Width="150" Padding="8,4"><TextBlock Text="Ctrl+Z" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="{StaticResource FontSmall}"/></Border>
+                <TextBlock Grid.Column="1" Text="Отменить перенос" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" Style="{StaticResource MutedText}"/>
+              </Grid>
+          </WrapPanel>
+          <TextBlock Text="ОКНА" Style="{StaticResource SectionLabel}" Margin="2,14,0,8"/>
+          <WrapPanel>
+              <Grid Width="400" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource KeyCap}" Width="150" Padding="8,4"><TextBlock Text="Ctrl+P" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="{StaticResource FontSmall}"/></Border>
+                <TextBlock Grid.Column="1" Text="Разбор «На проверку»" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" Style="{StaticResource MutedText}"/>
+              </Grid>
+              <Grid Width="400" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource KeyCap}" Width="150" Padding="8,4"><TextBlock Text="Ctrl+R" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="{StaticResource FontSmall}"/></Border>
+                <TextBlock Grid.Column="1" Text="Расписание" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" Style="{StaticResource MutedText}"/>
+              </Grid>
+              <Grid Width="400" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource KeyCap}" Width="150" Padding="8,4"><TextBlock Text="Ctrl+K" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="{StaticResource FontSmall}"/></Border>
+                <TextBlock Grid.Column="1" Text="Проверки бодикамеры" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" Style="{StaticResource MutedText}"/>
+              </Grid>
+              <Grid Width="400" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource KeyCap}" Width="150" Padding="8,4"><TextBlock Text="Ctrl+Shift+W" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="{StaticResource FontSmall}"/></Border>
+                <TextBlock Grid.Column="1" Text="Отчёт за неделю" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" Style="{StaticResource MutedText}"/>
+              </Grid>
+              <Grid Width="400" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource KeyCap}" Width="150" Padding="8,4"><TextBlock Text="Ctrl+," HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="{StaticResource FontSmall}"/></Border>
+                <TextBlock Grid.Column="1" Text="Настройки" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" Style="{StaticResource MutedText}"/>
+              </Grid>
+          </WrapPanel>
+          <TextBlock Text="СОЗДАТЬ" Style="{StaticResource SectionLabel}" Margin="2,14,0,8"/>
+          <WrapPanel>
+              <Grid Width="400" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource KeyCap}" Width="150" Padding="8,4"><TextBlock Text="Ctrl+D" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="{StaticResource FontSmall}"/></Border>
+                <TextBlock Grid.Column="1" Text="Новое дежурство" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" Style="{StaticResource MutedText}"/>
+              </Grid>
+              <Grid Width="400" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource KeyCap}" Width="150" Padding="8,4"><TextBlock Text="Ctrl+B" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="{StaticResource FontSmall}"/></Border>
+                <TextBlock Grid.Column="1" Text="Новый брифинг" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" Style="{StaticResource MutedText}"/>
+              </Grid>
+              <Grid Width="400" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource KeyCap}" Width="150" Padding="8,4"><TextBlock Text="Ctrl+Shift+F" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="{StaticResource FontSmall}"/></Border>
+                <TextBlock Grid.Column="1" Text="Новая папка" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" Style="{StaticResource MutedText}"/>
+              </Grid>
+              <Grid Width="400" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource KeyCap}" Width="150" Padding="8,4"><TextBlock Text="Ctrl+N" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="{StaticResource FontSmall}"/></Border>
+                <TextBlock Grid.Column="1" Text="Новая неделя" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" Style="{StaticResource MutedText}"/>
+              </Grid>
+          </WrapPanel>
+          <TextBlock Text="ПРОЧЕЕ" Style="{StaticResource SectionLabel}" Margin="2,14,0,8"/>
+          <WrapPanel>
+              <Grid Width="400" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource KeyCap}" Width="150" Padding="8,4"><TextBlock Text="F5" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="{StaticResource FontSmall}"/></Border>
+                <TextBlock Grid.Column="1" Text="Обновить список" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" Style="{StaticResource MutedText}"/>
+              </Grid>
+              <Grid Width="400" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource KeyCap}" Width="150" Padding="8,4"><TextBlock Text="Esc" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="{StaticResource FontSmall}"/></Border>
+                <TextBlock Grid.Column="1" Text="Отмена и закрытие окна" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" Style="{StaticResource MutedText}"/>
+              </Grid>
+              <Grid Width="400" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource KeyCap}" Width="150" Padding="8,4"><TextBlock Text="Ctrl+S" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="{StaticResource FontSmall}"/></Border>
+                <TextBlock Grid.Column="1" Text="Сохранить в настройках" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" Style="{StaticResource MutedText}"/>
+              </Grid>
+          </WrapPanel>
+                </StackPanel>
+              </StackPanel>
+            </ui:SettingsGroup>
+          </ui:SettingsColumns>
+        </StackPanel>
+
+        <!-- 4. Напоминания -->
+        <StackPanel x:Name="Sec4" Visibility="Collapsed">
+          <TextBlock Text="Напоминания" Style="{StaticResource SectionTitle}"/>
+          <ui:SettingsColumns>
+            <ui:SettingsGroup Header="ЗВУК">
+              <StackPanel>
+                <ui:SettingRow Label="Звуковые сигналы" First="True">
+                  <CheckBox Style="{StaticResource SwitchStyle}" Margin="{StaticResource SwitchOnlyTrim}" AutomationProperties.Name="Звуковые сигналы"
+                            IsChecked="{Binding SoundEnabled, Mode=TwoWay}"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Тихо, пока вы в игре" Help="Карточки напоминаний на экране остаются, но сигнал не играет, пока окно игры в фокусе. Вне игры звук работает как обычно.">
+                  <CheckBox Style="{StaticResource SwitchStyle}" Margin="{StaticResource SwitchOnlyTrim}" AutomationProperties.Name="Тихо, пока вы в игре"
+                            IsChecked="{Binding MuteSoundInGame, Mode=TwoWay}" IsEnabled="{Binding SoundEnabled}"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Громкость">
+                  <StackPanel Orientation="Horizontal">
+                    <Slider Minimum="0" Maximum="100" Width="{StaticResource SliderWidth}" VerticalAlignment="Center" AutomationProperties.Name="Громкость"
+                            Value="{Binding SoundVolume, Mode=TwoWay}" IsEnabled="{Binding SoundEnabled}"/>
+                    <TextBlock Style="{StaticResource SliderValue}" Text="{Binding SoundVolume, StringFormat={}{0} %}"/>
+                  </StackPanel>
+                </ui:SettingRow>
+              </StackPanel>
+            </ui:SettingsGroup>
+            <ui:SettingsGroup Header="КОГДА НАПОМИНАТЬ">
+              <StackPanel>
+                <ui:SettingRow Label="До дежурства и брифинга за" First="True">
+                  <ui:NumberStepper Value="{Binding SoonMinutes}" Minimum="1" Maximum="60" Unit="мин" AutomationProperties.Name="До дежурства и брифинга за, минут"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="HAD: подготовка к брифингу за" Visibility="{Binding IsHad, Converter={StaticResource BoolToVis}}">
+                  <ui:NumberStepper Value="{Binding HadBriefingLeadMin}" Minimum="1" Maximum="180" Step="5" Unit="мин" AutomationProperties.Name="Подготовка к брифингу HAD за, минут"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Повторять напоминание дежурства каждые">
+                  <ui:NumberStepper Value="{Binding ReminderRepeatMinutes}" Minimum="1" Maximum="1440" Unit="мин" AutomationProperties.Name="Повторять напоминание дежурства каждые, минут"/>
+                </ui:SettingRow>
+              </StackPanel>
+            </ui:SettingsGroup>
+            <ui:SettingsGroup Header="КАРТОЧКИ И СИГНАЛЫ ПО СОБЫТИЯМ" Wide="True">
+              <StackPanel>
+                <ui:SettingRow Label="Карточка «сохранено» висит" First="True">
+                  <ui:NumberStepper Value="{Binding ToastSeconds}" Minimum="1" Maximum="3600" Unit="сек" AutomationProperties.Name="Карточка «сохранено» висит, секунд"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Напоминания висят" Help="Камера выключена, дежурство. 0: не убирать само, карточка пропадает, когда камера включена или снимок сделан. Если задать, например, 60, карточка уберётся через минуту, а напоминание появится снова при следующей проверке.">
+                  <ui:NumberStepper Value="{Binding NoticeSeconds}" Minimum="0" Maximum="3600" Step="5" Unit="сек" AutomationProperties.Name="Напоминания висят, секунд"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Показывать путь к файлу в карточке «сохранено»">
+                  <CheckBox Style="{StaticResource SwitchStyle}" Margin="{StaticResource SwitchOnlyTrim}" AutomationProperties.Name="Показывать путь к файлу"
+                            IsChecked="{Binding ShowSavedPath, Mode=TwoWay}"/>
+                </ui:SettingRow>
+                <ToggleButton x:Name="SoundEventsMore" Style="{StaticResource DisclosureButton}" Margin="{StaticResource DisclosureInGroupGap}"
+                              Content="Настроить каждое событие: карточка, сигнал, время"/>
+                <StackPanel Visibility="{Binding IsChecked, ElementName=SoundEventsMore, Converter={StaticResource BoolToVis}}">
+                  <TextBlock Style="{StaticResource Hint}" Margin="{StaticResource GroupNoteGap}"
+                             Text="Слева переключатель: показывать ли карточку поверх игры. «Без звука» отключает сигнал. «Сек»: пусто — срок по умолчанию, 0 — пока не закроете или пока причина не исчезнет. Звук отдельного дежурства можно отключить в его окне."/>
+                  <ItemsControl ItemsSource="{Binding SoundRows}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Grid Margin="{StaticResource ListRowGap}">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
+                          <CheckBox Style="{StaticResource SwitchStyle}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Title}"
+                                    IsChecked="{Binding ShowCard, Mode=TwoWay}" ToolTip="Показывать карточку поверх игры"/>
+                          <TextBlock Grid.Column="1" Text="{Binding Title}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="{StaticResource GapBefore}"/>
+                          <ComboBox Grid.Column="2" Width="{StaticResource SoundComboWidth}" Margin="{StaticResource GapBefore}" ItemsSource="{x:Static vm:SettingsVM.SoundChoices}"
+                                    ItemTemplate="{StaticResource ChoiceTemplate}" SelectedItem="{Binding Selected, Mode=TwoWay}"/>
+                          <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="{StaticResource GapBefore}" ToolTip="Сколько секунд висит карточка. Пусто: по умолчанию, 0: пока не закроете.">
+                            <TextBox Text="{Binding Seconds, UpdateSourceTrigger=LostFocus}" Width="48" VerticalAlignment="Center"/>
+                            <TextBlock Text="сек" Margin="{StaticResource GapBefore}" VerticalAlignment="Center" Style="{StaticResource MutedText}"/>
+                          </StackPanel>
+                          <Button Grid.Column="4" Margin="{StaticResource GapBefore}" Padding="14,6" Click="TestSound_Click" ToolTip="Послушать">
+                            <Grid Width="22" Height="16">
+                              <ui:LineIcon Glyph="{StaticResource IconPlay}" Size="14" HorizontalAlignment="Center"/>
+                              <StackPanel Orientation="Horizontal" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Bottom">
+                                <Border Width="3" Height="16" Margin="1,0" CornerRadius="{StaticResource RadiusHair}" Background="{DynamicResource AccentBrush}" RenderTransformOrigin="0.5,1"><Border.RenderTransform><ScaleTransform ScaleY="0.2"/></Border.RenderTransform></Border>
+                                <Border Width="3" Height="16" Margin="1,0" CornerRadius="{StaticResource RadiusHair}" Background="{DynamicResource AccentBrush}" RenderTransformOrigin="0.5,1"><Border.RenderTransform><ScaleTransform ScaleY="0.2"/></Border.RenderTransform></Border>
+                                <Border Width="3" Height="16" Margin="1,0" CornerRadius="{StaticResource RadiusHair}" Background="{DynamicResource AccentBrush}" RenderTransformOrigin="0.5,1"><Border.RenderTransform><ScaleTransform ScaleY="0.2"/></Border.RenderTransform></Border>
+                                <Border Width="3" Height="16" Margin="1,0" CornerRadius="{StaticResource RadiusHair}" Background="{DynamicResource AccentBrush}" RenderTransformOrigin="0.5,1"><Border.RenderTransform><ScaleTransform ScaleY="0.2"/></Border.RenderTransform></Border>
+                              </StackPanel>
+                            </Grid>
+                          </Button>
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </StackPanel>
+            </ui:SettingsGroup>
+            <ui:SettingsGroup Header="НОВОЕ ДЕЖУРСТВО ПО УМОЛЧАНИЮ" Wide="True">
+              <StackPanel>
+                <ui:SettingRow Label="Интервал" First="True" Help="Эти значения подставляются в окно нового дежурства, их можно менять при создании.">
+                  <ui:NumberStepper Value="{Binding DefaultDutyIntervalMin}" Minimum="1" Maximum="720" Unit="мин" AutomationProperties.Name="Интервал дежурства, минут"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Допуск ±">
+                  <ui:NumberStepper Value="{Binding DefaultDutyToleranceMin}" Minimum="0" Maximum="720" Unit="мин" AutomationProperties.Name="Допуск, минут"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Длительность">
+                  <ui:NumberStepper Value="{Binding DefaultDutyDurationMin}" Minimum="1" Maximum="720" Step="5" Unit="мин" AutomationProperties.Name="Длительность дежурства, минут"/>
+                </ui:SettingRow>
+              </StackPanel>
+            </ui:SettingsGroup>
+          </ui:SettingsColumns>
+        </StackPanel>
+
+        <!-- 5. Действия и баллы -->
+        <StackPanel x:Name="Sec5" Visibility="Collapsed">
+          <TextBlock Text="Действия и баллы" Style="{StaticResource SectionTitle}"/>
+          <ui:SettingsColumns>
+            <ui:SettingsGroup Header="ВИДЫ ДЕЙСТВИЙ" Wide="True">
+              <StackPanel>
+                <TextBlock Style="{StaticResource Hint}" Margin="{StaticResource GroupNoteGap}"
+                           Text="Скриншоты раскладываются так: Неделя / Ранг / Папка действия [/ День или Ночь] [/ Место]. Нажмите на действие, чтобы изменить его и плашки, по которым программа его узнаёт."/>
+                <ItemsControl ItemsSource="{Binding ShownActions}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border Style="{StaticResource ActionCard}">
+                        <StackPanel>
+                          <ToggleButton Style="{StaticResource ActionHead}" IsChecked="{Binding IsExpanded, Mode=TwoWay}" AutomationProperties.Name="{Binding Label}">
+                            <DockPanel>
+                              <Border DockPanel.Dock="Left" Style="{StaticResource HueDot}" Width="11" Height="11" CornerRadius="{StaticResource RadiusTag}" VerticalAlignment="Center"/>
+                              <TextBlock DockPanel.Dock="Left" Text="{Binding Label}" FontWeight="Bold" Margin="{StaticResource GapBefore}" VerticalAlignment="Center"/>
+                              <TextBlock Text="{Binding Summary}" Style="{StaticResource MutedText}" Margin="{StaticResource GapBefore}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
+                          </ToggleButton>
+                          <StackPanel Margin="{StaticResource ActionBodyGap}" Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVis}}">
+                            <ui:SettingRow Label="Название (в имени файла)">
+                              <TextBox Width="{StaticResource FieldWidthM}" Text="{Binding Label, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Название действия"/>
+                            </ui:SettingRow>
+                            <ui:SettingRow Label="Папка">
+                              <TextBox Width="{StaticResource FieldWidthM}" Text="{Binding Folder, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Папка"/>
+                            </ui:SettingRow>
+                            <ui:SettingRow Label="Делить по смене (День / Ночь)">
+                              <CheckBox Style="{StaticResource SwitchStyle}" Margin="{StaticResource SwitchOnlyTrim}" IsChecked="{Binding SplitByShift, Mode=TwoWay}" AutomationProperties.Name="Делить по смене"/>
+                            </ui:SettingRow>
+                            <ui:SettingRow Label="Делить по месту">
+                              <CheckBox Style="{StaticResource SwitchStyle}" Margin="{StaticResource SwitchOnlyTrim}" IsChecked="{Binding SplitByPlace, Mode=TwoWay}" AutomationProperties.Name="Делить по месту"/>
+                            </ui:SettingRow>
+                            <ui:SettingRow Label="Папки мест" Wide="True" Visibility="{Binding PlaceFoldersEnabled, Converter={StaticResource BoolToVis}}"
+                                           Help="Свои названия папок для мест. Пусто: обычное название места. Одинаковые названия объединят места в одну папку (например, «Загород»).">
+                              <Grid>
+                                <Grid.ColumnDefinitions>
+                                  <ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                  <TextBlock Text="Город" Style="{StaticResource Hint}" Margin="{StaticResource ListRowGap}"/>
+                                  <TextBox Text="{Binding FolderCity, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Папка: Город"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                  <TextBlock Text="Сэнди-Шорс" Style="{StaticResource Hint}" Margin="{StaticResource ListRowGap}"/>
+                                  <TextBox Text="{Binding FolderSandy, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Папка: Сэнди-Шорс"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="4">
+                                  <TextBlock Text="Палето-Бэй" Style="{StaticResource Hint}" Margin="{StaticResource ListRowGap}"/>
+                                  <TextBox Text="{Binding FolderPaleto, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Папка: Палето-Бэй"/>
+                                </StackPanel>
+                              </Grid>
+                            </ui:SettingRow>
+                            <ui:SettingRow Label="Плашки, по которым узнаётся действие" Wide="True"
+                                           Help="Текст плашки из игры. Небольшие ошибки распознавания допускаются. Если игра сменит формулировку, поправьте её здесь.">
+                              <StackPanel>
+                                <ItemsControl ItemsSource="{Binding Plates}">
+                                  <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                      <Grid Margin="{StaticResource ListRowGap}">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="170"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Текст плашки"/>
+                                        <ComboBox Grid.Column="1" Margin="{StaticResource GapBefore}" ToolTip="К какому действию относится плашка: так её можно перенести"
+                                                  ItemsSource="{Binding DataContext.ShownActions, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                  SelectedValuePath="Kind" ItemTemplate="{StaticResource ChoiceTemplate}" SelectedValue="{Binding Action, Mode=TwoWay}"/>
+                                        <Button Grid.Column="2" Margin="{StaticResource GapBefore}" Padding="{StaticResource IconButtonPadding}" ToolTip="Убрать плашку"
+                                                Command="{Binding DataContext.RemoveRuleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" AutomationProperties.Name="Убрать плашку"><ui:LineIcon Glyph="{StaticResource IconClose}" Size="16"/></Button>
+                                      </Grid>
+                                    </DataTemplate>
+                                  </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button Content="+ Добавить плашку" HorizontalAlignment="Left" CommandParameter="{Binding}"
+                                        Command="{Binding DataContext.AddPlateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                              </StackPanel>
+                            </ui:SettingRow>
+                            <Button Content="Убрать действие" HorizontalAlignment="Right" CommandParameter="{Binding}" Margin="{StaticResource GapAbove}"
+                                    Style="{StaticResource DangerOutlineButton}"
+                                    Command="{Binding DataContext.RemoveActionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                          </StackPanel>
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Content="+ Новое действие" HorizontalAlignment="Left" Command="{Binding AddActionCommand}" Margin="{StaticResource ListRowGap}"/>
+              </StackPanel>
+            </ui:SettingsGroup>
+            <ui:SettingsGroup Header="ПЛАШКИ БЕЗ ДЕЙСТВИЯ" Wide="True" Visibility="{Binding HasOrphanRules, Converter={StaticResource BoolToVis}}">
+              <ItemsControl ItemsSource="{Binding OrphanRules}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Grid Margin="{StaticResource ListRowGap}">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="170"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                      <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Текст плашки"/>
+                      <ComboBox Grid.Column="1" Margin="{StaticResource GapBefore}" ToolTip="К какому действию относится плашка: так её можно перенести"
+                                ItemsSource="{Binding DataContext.ShownActions, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                SelectedValuePath="Kind" ItemTemplate="{StaticResource ChoiceTemplate}" SelectedValue="{Binding Action, Mode=TwoWay}"/>
+                      <Button Grid.Column="2" Margin="{StaticResource GapBefore}" Padding="{StaticResource IconButtonPadding}" ToolTip="Убрать плашку"
+                              Command="{Binding DataContext.RemoveRuleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                              CommandParameter="{Binding}" AutomationProperties.Name="Убрать плашку"><ui:LineIcon Glyph="{StaticResource IconClose}" Size="16"/></Button>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ui:SettingsGroup>
+            <ui:SettingsGroup Header="НЕ СЧИТАТЬ ДЕЙСТВИЕМ" Wide="True">
+              <StackPanel>
+                <TextBlock Style="{StaticResource Hint}" Margin="{StaticResource GroupNoteGap}"
+                           Text="Если на кадре есть такая плашка (по вхождению текста), она не считается действием: деньги, переводы, отмены и подобное."/>
+                <ItemsControl ItemsSource="{Binding Ignored}">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <StackPanel Orientation="Horizontal" Margin="{StaticResource TagGap}">
+                        <TextBox Width="{StaticResource TagFieldWidth}" Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Не считать действием"/>
+                        <Button Margin="{StaticResource GapBefore}" Padding="{StaticResource IconButtonPadding}" ToolTip="Убрать"
+                                Command="{Binding DataContext.RemoveIgnoredCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}" AutomationProperties.Name="Убрать"><ui:LineIcon Glyph="{StaticResource IconClose}" Size="16"/></Button>
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Content="+ Добавить" HorizontalAlignment="Left" Command="{Binding AddIgnoredCommand}" Margin="{StaticResource ListRowGap}"/>
+              </StackPanel>
+            </ui:SettingsGroup>
+            <ui:SettingsGroup Header="ЦЕЛЬ И ПРОФИЛЬ" Wide="True">
+              <StackPanel>
+                <ui:SettingRow Label="Цель на неделю" First="True" Help="Сколько баллов нужно набрать за неделю. В отчёте показывается, сколько осталось. 0: не показывать цель.">
+                  <ui:NumberStepper Value="{Binding WeeklyPointsGoal}" Minimum="0" Maximum="100000" Step="5" AutomationProperties.Name="Цель на неделю, баллов"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Считать отчёт по профилю">
+                  <ComboBox Width="{StaticResource ProfileComboWidth}" ItemsSource="{Binding Points.Profiles}" SelectedValuePath="Name"
+                            SelectedValue="{Binding Points.ActiveName, Mode=TwoWay}" AutomationProperties.Name="Считать отчёт по профилю">
+                    <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}"/></DataTemplate></ComboBox.ItemTemplate>
+                  </ComboBox>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Показывать баллы и норму в главном окне">
+                  <CheckBox Style="{StaticResource SwitchStyle}" Margin="{StaticResource SwitchOnlyTrim}" IsChecked="{Binding ShowPointsBlock, Mode=TwoWay}"
+                            AutomationProperties.Name="Показывать баллы и норму в главном окне"/>
+                </ui:SettingRow>
+              </StackPanel>
+            </ui:SettingsGroup>
+            <ui:SettingsGroup Header="ЦЕНЫ" Wide="True">
+              <StackPanel>
+                <ui:SettingRow Label="Редактируемый профиль" First="True" Help="Цены для отчёта за неделю: сколько баллов даёт скриншот, час дежурства и брифинг. Строки действий соответствуют списку «Виды действий»: после добавления нового действия сохраните настройки и откройте их снова.">
+                  <ComboBox Width="{StaticResource ProfileComboWidth}" ItemsSource="{Binding Points.Profiles}" SelectedItem="{Binding Points.Selected, Mode=TwoWay}" AutomationProperties.Name="Редактируемый профиль">
+                    <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}"/></DataTemplate></ComboBox.ItemTemplate>
+                  </ComboBox>
+                </ui:SettingRow>
+                <Grid Margin="{StaticResource SubLabelGap}">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="110"/><ColumnDefinition Width="110"/><ColumnDefinition Width="110"/></Grid.ColumnDefinitions>
+                  <TextBlock Text="Баллы за единицу" Style="{StaticResource Hint}"/>
+                  <TextBlock Grid.Column="1" Text="{Binding Points.Selected.PlaceHeaders[0]}" Style="{StaticResource Hint}" Margin="{StaticResource GapBefore}" TextAlignment="Right" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Grid.Column="2" Text="{Binding Points.Selected.PlaceHeaders[1]}" Style="{StaticResource Hint}" Margin="{StaticResource GapBefore}" TextAlignment="Right" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Grid.Column="3" Text="{Binding Points.Selected.PlaceHeaders[2]}" Style="{StaticResource Hint}" Margin="{StaticResource GapBefore}" TextAlignment="Right" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Points.Selected.Lines}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Grid Margin="{StaticResource ListRowGap}">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="110"/><ColumnDefinition Width="110"/><ColumnDefinition Width="110"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding Title}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                        <TextBox Grid.Column="1" Text="{Binding City.Value, UpdateSourceTrigger=PropertyChanged}" Margin="{StaticResource GapBefore}"
+                                 HorizontalContentAlignment="Right" AutomationProperties.Name="{Binding City.Title}"/>
+                        <TextBox Grid.Column="2" Text="{Binding Sandy.Value, UpdateSourceTrigger=PropertyChanged}" Margin="{StaticResource GapBefore}"
+                                 HorizontalContentAlignment="Right" AutomationProperties.Name="{Binding Sandy.Title}"/>
+                        <TextBox Grid.Column="3" Text="{Binding Paleto.Value, UpdateSourceTrigger=PropertyChanged}" Margin="{StaticResource GapBefore}"
+                                 HorizontalContentAlignment="Right" AutomationProperties.Name="{Binding Paleto.Title}"/>
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding Points.Selected.Singles}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Grid Margin="{StaticResource ListRowGap}">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="110"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding Title}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                        <TextBox Grid.Column="1" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" Margin="{StaticResource GapBefore}"
+                                 HorizontalContentAlignment="Right" AutomationProperties.Name="{Binding Title}"/>
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ui:SettingRow Label="Строки, которые вводятся вручную" Wide="True"
+                               Help="В отчёте для них появятся поля «сколько раз». Подходит для того, что программа не видит сама: проверки, выговоры, приёмы и т. п.">
+                  <StackPanel>
+                    <ItemsControl ItemsSource="{Binding Points.Selected.Counters}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Grid Margin="{StaticResource ListRowGap}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Название строки"/>
+                            <TextBox Grid.Column="1" Width="64" Margin="{StaticResource GapBefore}" Text="{Binding Points, UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" AutomationProperties.Name="Баллы"/>
+                            <Button Grid.Column="2" Margin="{StaticResource GapBefore}" Padding="{StaticResource IconButtonPadding}" ToolTip="Убрать строку"
+                                    Command="{Binding DataContext.Points.RemoveCounterCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}" AutomationProperties.Name="Убрать строку"><ui:LineIcon Glyph="{StaticResource IconClose}" Size="16"/></Button>
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Content="+ Добавить строку" HorizontalAlignment="Left" Command="{Binding Points.AddCounterCommand}"/>
+                  </StackPanel>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Стандартные цены">
+                  <Button Content="Вернуть стандартные" Style="{StaticResource DangerOutlineButton}" Command="{Binding Points.ResetCommand}"
+                          ToolTip="Вернуть цены из таблиц баллов для среднего и старшего состава. Применится после «Сохранить»."/>
+                </ui:SettingRow>
+              </StackPanel>
+            </ui:SettingsGroup>
+          </ui:SettingsColumns>
+        </StackPanel>
+
+        <!-- 6. Облако -->
+        <StackPanel x:Name="Sec6" Visibility="Collapsed">
+          <TextBlock Text="Облако" Style="{StaticResource SectionTitle}"/>
+          <ui:SettingsColumns>
+            <ui:SettingsGroup Header="КУДА">
+              <StackPanel>
+                <ui:SettingRow Label="Сервис" Badge="перезапуск" First="True" Help="{Binding CloudIntroText}">
+                  <ListBox Style="{StaticResource SegList}" ItemsSource="{x:Static vm:SettingsVM.CloudProviderChoices}" SelectedValuePath="Value"
+                           SelectedValue="{Binding CloudProviderKey, Mode=TwoWay}" AutomationProperties.Name="Сервис"/>
+                </ui:SettingRow>
+                <TextBlock Style="{StaticResource Hint}" Margin="{StaticResource GroupNoteGap}" Text="{Binding CloudRestartNote}"
+                           Visibility="{Binding HasCloudRestartNote, Converter={StaticResource BoolToVis}}"/>
+                <StackPanel Visibility="{Binding CloudShowYandexId, Converter={StaticResource BoolToVis}}">
+                <ui:SettingRow Label="Идентификатор приложения Яндекса (client_id)" Wide="True" Help="Создаётся один раз на oauth.yandex.ru: «Создать приложение» → платформа «Веб-сервисы» → Callback URI https://oauth.yandex.ru/verification_code → доступы «Яндекс Диск REST API» (чтение, запись, информация о диске). Идентификатор из карточки приложения вставьте сюда.">
+                  <TextBox Text="{Binding CloudClientId, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Идентификатор приложения Яндекса (client_id)"/>
+                </ui:SettingRow>
+                </StackPanel>
+                <StackPanel Visibility="{Binding CloudShowGoogleId, Converter={StaticResource BoolToVis}}">
+                <ui:SettingRow Label="Идентификатор приложения Google (client_id)" Wide="True" Help="Создаётся один раз в Google Cloud Console: проект → включить Google Drive API → экран согласия (доступ drive.file) → «Создать клиент» типа «Приложение для ПК». Идентификатор и секрет из карточки клиента вставьте сюда.">
+                  <TextBox Text="{Binding CloudGoogleClientId, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Идентификатор приложения Google (client_id)"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Секрет приложения (client secret)" Wide="True">
+                  <TextBox Text="{Binding CloudGoogleClientSecret, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Секрет приложения (client secret)"/>
+                </ui:SettingRow>
+                </StackPanel>
+                <ui:SettingRow Label="Аккаунт" Wide="True" Help="{Binding CloudSecurityText}">
+                  <StackPanel>
+                    <TextBlock Text="{Binding CloudAccountText}" Style="{StaticResource Hint}" Margin="{StaticResource GroupNoteGap}"/>
+                    <WrapPanel>
+                      <Button Content="{Binding CloudSignInText}" Margin="{StaticResource ButtonWrapGap}" Command="{Binding CloudSignInCommand}" IsEnabled="{Binding CanSignIn}"/>
+                      <Button Content="Выйти" Margin="{StaticResource ButtonWrapGap}" Command="{Binding CloudSignOutCommand}" IsEnabled="{Binding CloudSignedIn}"/>
+                      <Button Content="Проверить подключение" Margin="{StaticResource ButtonWrapGap}" Command="{Binding CloudCheckCommand}" IsEnabled="{Binding CanCheckCloud}"/>
+                    </WrapPanel>
+                    <TextBlock Text="{Binding CloudStatus}" Style="{StaticResource Hint}" Margin="{StaticResource GapAbove}"
+                               Visibility="{Binding HasCloudStatus, Converter={StaticResource BoolToVis}}"/>
+                  </StackPanel>
+                </ui:SettingRow>
+                <StackPanel Visibility="{Binding CloudWaitingCode, Converter={StaticResource BoolToVis}}">
+                <ui:SettingRow Label="Код со страницы входа" Wide="True">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBox Text="{Binding CloudCode, UpdateSourceTrigger=PropertyChanged}" Width="{StaticResource FieldWidthM}" AutomationProperties.Name="Код со страницы входа"/>
+                    <Button Content="Подтвердить" Margin="{StaticResource FieldButtonGap}" Command="{Binding CloudCompleteCommand}" IsEnabled="{Binding CanCompleteCloud}"/>
+                  </StackPanel>
+                </ui:SettingRow>
+                </StackPanel>
+                <ui:SettingRow Label="Папка в облаке" Help="Внутри неё программа создаёт папки событий («Прогулы 02.12 12:28») и папку недельного отчёта («30.11 - 06.12»). Корень Диска — просто «/». Не указывайте папку, которую вы раздаёте как источник обновлений программы.">
+                  <TextBox Text="{Binding CloudRootFolder, UpdateSourceTrigger=LostFocus}" Width="{StaticResource HotkeyFieldWidth}" AutomationProperties.Name="Папка в облаке"/>
+                </ui:SettingRow>
+              </StackPanel>
+            </ui:SettingsGroup>
+            <ui:SettingsGroup Header="КОГДА И ЧТО">
+              <StackPanel>
+                <ui:SettingRow Label="Выкладывать, только когда игра не в фокусе" First="True" Help="Пока окно игры активно, выкладка ждёт (в строке состояния: «жду, пока игра свернута») и продолжается сама, когда вы сворачиваете игру. Файл, который уже грузится, дозагружается.">
+                  <CheckBox Style="{StaticResource SwitchStyle}" Margin="{StaticResource SwitchOnlyTrim}" AutomationProperties.Name="Выкладывать, только когда игра не в фокусе"
+                            IsChecked="{Binding CloudOnlyWhenGameIdle, Mode=TwoWay}"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Что входит в недельный отчёт" Wide="True" Help="Что уходит в облако, когда выкладывается «только недельный отчёт». Обычные действия включены, работа отдела, брифинги и дежурства выключены.">
+                  <StackPanel>
+                    <TextBlock Text="Обычные действия" Style="{StaticResource FieldLabel}" Margin="{StaticResource SubLabelGap}"/>
+                    <ItemsControl ItemsSource="{Binding ReportActions}" ItemsPanel="{StaticResource ChipWrap}" ItemTemplate="{StaticResource ReportChip}" IsTabStop="False"/>
+                    <TextBlock Text="Работа отдела" Style="{StaticResource FieldLabel}" Margin="{StaticResource SubLabelGap}"/>
+                    <ItemsControl ItemsSource="{Binding ReportDept}" ItemsPanel="{StaticResource ChipWrap}" ItemTemplate="{StaticResource ReportChip}" IsTabStop="False"/>
+                    <TextBlock Text="Брифинги и дежурства" Style="{StaticResource FieldLabel}" Margin="{StaticResource SubLabelGap}"/>
+                    <ItemsControl ItemsSource="{Binding ReportOther}" ItemsPanel="{StaticResource ChipWrap}" ItemTemplate="{StaticResource ReportChip}" IsTabStop="False"/>
+                  </StackPanel>
+                </ui:SettingRow>
+              </StackPanel>
+            </ui:SettingsGroup>
+          </ui:SettingsColumns>
+        </StackPanel>
+
+        <!-- 7. Данные -->
+        <StackPanel x:Name="Sec7" Visibility="Collapsed">
+          <TextBlock Text="Данные" Style="{StaticResource SectionTitle}"/>
+          <ui:SettingsColumns>
+            <ui:SettingsGroup Header="ОБНОВЛЕНИЯ">
+              <StackPanel>
+                <ui:SettingRow Label="{Binding InstalledText}" First="True">
+                  <Button Content="Проверить сейчас" Margin="{StaticResource NoGap}" Command="{Binding CheckUpdatesNowCommand}"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Проверять при запуске программы">
+                  <CheckBox Style="{StaticResource SwitchStyle}" Margin="{StaticResource SwitchOnlyTrim}" AutomationProperties.Name="Проверять при запуске программы"
+                            IsChecked="{Binding CheckUpdatesOnStart, Mode=TwoWay}"/>
+                </ui:SettingRow>
+                <ToggleButton x:Name="UpdateSourceMore" Style="{StaticResource DisclosureButton}" Margin="{StaticResource DisclosureInGroupGap}" Content="Свой источник обновлений"/>
+                <StackPanel Visibility="{Binding IsChecked, ElementName=UpdateSourceMore, Converter={StaticResource BoolToVis}}">
+                <ui:SettingRow Label="Адрес источника (необязательно)" Wide="True" Help="Обычно ничего вводить не нужно: адрес обновлений зашит в установщик, а при запуске программа сама предложит обновиться. Поле нужно, только чтобы указать другой источник: репозиторий GitHub (owner/repo), ссылку на папку Яндекс Диска, папку на диске или ссылку на version.json. Можно несколько через точку с запятой, тогда берётся самая новая версия.">
+                  <TextBox Text="{Binding UpdateSource, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Адрес источника (необязательно)"/>
+                </ui:SettingRow>
+                </StackPanel>
+              </StackPanel>
+            </ui:SettingsGroup>
+            <ui:SettingsGroup Header="РЕЗЕРВНЫЕ КОПИИ">
+              <StackPanel>
+                <ui:SettingRow Label="Раз в день копировать настройки и расписание" First="True" Help="Копии лежат в папке backups рядом с данными программы (%APPDATA%\ShotDesk). Сами скриншоты не копируются.">
+                  <CheckBox Style="{StaticResource SwitchStyle}" Margin="{StaticResource SwitchOnlyTrim}" AutomationProperties.Name="Раз в день копировать настройки и расписание"
+                            IsChecked="{Binding BackupEnabled, Mode=TwoWay}"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Сколько последних копий хранить">
+                  <ui:NumberStepper Value="{Binding BackupKeepDays}" Minimum="1" Maximum="60" Unit="" AutomationProperties.Name="Сколько последних копий хранить"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Копия прямо сейчас">
+                  <Button Content="Сделать копию" Margin="{StaticResource NoGap}" Command="{Binding BackupNowCommand}"/>
+                </ui:SettingRow>
+              </StackPanel>
+            </ui:SettingsGroup>
+            <ui:SettingsGroup Header="МЕСТО НА ДИСКЕ">
+              <StackPanel>
+                <ui:SettingRow Label="Предупреждать, если на диске мало места" First="True" Help="Проверяется диск, на котором лежат скриншоты.">
+                  <CheckBox Style="{StaticResource SwitchStyle}" Margin="{StaticResource SwitchOnlyTrim}" AutomationProperties.Name="Предупреждать, если на диске мало места"
+                            IsChecked="{Binding DiskWarnEnabled, Mode=TwoWay}"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Когда свободно меньше">
+                  <ui:NumberStepper Value="{Binding DiskMinFreeGb}" Minimum="1" Maximum="500" Unit="ГБ" AutomationProperties.Name="Когда свободно меньше"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Проверка папок" Wide="True" Help="Ищет кадры, которые лежат в папке по два раза (одно и то же время снимка), и кадры из брифингов и дежурств, которых нет в основной папке своего действия. Дубли уходят в корзину, недостающие кадры копируются в папки действий. Сначала показывается результат, и только потом исправление.">
+                  <StackPanel>
+                    <WrapPanel>
+                      <Button Content="Проверить папки" Margin="{StaticResource ButtonWrapGap}" Command="{Binding AuditScanCommand}"/>
+                      <Button Content="Исправить" Margin="{StaticResource ButtonWrapGap}" Command="{Binding AuditFixCommand}" IsEnabled="{Binding CanFixAudit}"/>
+                      <Button Content="Вернуть в папки действий" Margin="{StaticResource ButtonWrapGap}" Command="{Binding AuditReturnCommand}" IsEnabled="{Binding CanReturnAudit}"
+                              ToolTip="Кадры, которые вы убирали на проверку и которые остались только в брифингах: копия вернётся в папку прежнего действия"/>
+                    </WrapPanel>
+                    <TextBlock Text="{Binding AuditText}" Style="{StaticResource Hint}" Margin="{StaticResource GapAbove}"
+                               Visibility="{Binding HasAuditText, Converter={StaticResource BoolToVis}}"/>
+                  </StackPanel>
+                </ui:SettingRow>
+              </StackPanel>
+            </ui:SettingsGroup>
+            <ui:SettingsGroup Header="ПЕРЕНОС И ПОМОЩЬ">
+              <StackPanel>
+                <ui:SettingRow Label="Настройки в файл" First="True">
+                  <Button Content="Сохранить в файл…" Margin="{StaticResource NoGap}" Click="Export_Click"/>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Отчёт для разработчика" Help="Если что-то работает не так, нажмите кнопку и вставьте отчёт в сообщение. В нём версия, настройки и последние строки журнала, без имени пользователя Windows.">
+                  <Button Content="Скопировать" Margin="{StaticResource NoGap}" Command="{Binding CopyReportCommand}"/>
+                </ui:SettingRow>
+              </StackPanel>
+            </ui:SettingsGroup>
+            <ui:SettingsGroup Header="ОСТОРОЖНО: МЕНЯЕТ ИЛИ УДАЛЯЕТ ДАННЫЕ" Wide="True" Style="{StaticResource DangerZone}">
+              <StackPanel>
+                <ui:SettingRow Label="Хранить скриншоты (0: не удалять)" First="True" Help="Папка недели удаляется, когда её последний день старше этого срока (с ней и дежурства и брифинги недели). Если в «На проверку» остались кадры, неделя не удаляется, пока вы их не разберёте. Ваши папки в корне не трогаются. По умолчанию 8 недель.">
+                  <ui:NumberStepper Value="{Binding KeepWeeks}" Minimum="0" Maximum="260" Unit="нед" FloorAboveZero="2" AutomationProperties.Name="Хранить скриншоты (0: не удалять)"/>
+                </ui:SettingRow>
+                <TextBlock Style="{StaticResource Hint}" Margin="{StaticResource GroupNoteGap}" Text="Старые недели удаляются с диска насовсем, без корзины."/>
+                <ui:SettingRow Label="Восстановить из копии" Help="Возвращает настройки, расписание, баллы и журнал на момент выбранной копии. Перед заменой программа сохранит текущие данные новой копией и перезапустится.">
+                  <StackPanel Orientation="Horizontal">
+                    <ComboBox Width="{StaticResource FieldWidthM}" ItemsSource="{Binding Backups}" SelectedValuePath="Value" ItemTemplate="{StaticResource ChoiceTemplate}"
+                              SelectedValue="{Binding SelectedBackup, Mode=TwoWay}" AutomationProperties.Name="Резервная копия"/>
+                    <Button Content="Восстановить…" Margin="{StaticResource FieldButtonGap}" Command="{Binding RestoreBackupCommand}" IsEnabled="{Binding CanRestore}"/>
+                  </StackPanel>
+                </ui:SettingRow>
+                <ui:SettingRow Label="Загрузить настройки из файла" Help="Значения из файла подставятся на страницу и заменят текущие только после «Сохранить».">
+                  <Button Content="Загрузить из файла…" Margin="{StaticResource NoGap}" Click="Import_Click"/>
+                </ui:SettingRow>
+              </StackPanel>
+            </ui:SettingsGroup>
+          </ui:SettingsColumns>
+        </StackPanel>
+      </Grid>
+    </ScrollViewer>
+    <Button Style="{StaticResource CloseButton}" HorizontalAlignment="Right" Margin="{StaticResource SettingsCloseGap}" Command="{Binding CloseCommand}" IsCancel="True"/>
+
+      <!-- Полоса сохранения лежит поверх нижнего края окна: окно не меняет размер, когда она появляется -->
+      <Border x:Name="SaveBar" VerticalAlignment="Bottom" Margin="{StaticResource SettingsSaveBarGap}" Padding="{StaticResource SettingsSaveBarPadding}"
+              Background="{DynamicResource Panel2Brush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
+              CornerRadius="{StaticResource RadiusCard}" Visibility="Collapsed">
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <StackPanel VerticalAlignment="Center" Margin="{StaticResource SettingsMessageGap}">
+            <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ErrBrush}" TextWrapping="Wrap"
+                       Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}"/>
+            <TextBlock Text="{Binding Info}" Foreground="{DynamicResource OkBrush}" TextWrapping="Wrap"
+                       Visibility="{Binding HasInfo, Converter={StaticResource BoolToVis}}"/>
+          </StackPanel>
+          <StackPanel x:Name="SaveButtons" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBlock Text="Есть несохранённые изменения" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="{StaticResource SettingsSaveNoteGap}"/>
+            <Button Content="Отменить" Style="{StaticResource PillButton}" Padding="18,9" Command="{Binding RevertCommand}"
+                    ToolTip="Вернуть всё как было до изменений, не закрывая настройки"/>
+            <Button Content="Сохранить" Style="{StaticResource AccentButton}" Padding="22,9" Margin="0" Command="{Binding SaveCommand}" ToolTip="Ctrl+S"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Grid>
+    </Border>
+
+  </Grid>
+</UserControl>

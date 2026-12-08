@@ -1,0 +1,137 @@
+<UserControl x:Class="ShotDesk.UI.NewDutyPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:ShotDesk.UI"
+             Foreground="{DynamicResource TextBrush}" FontFamily="Segoe UI" FontSize="{StaticResource FontBody}" Focusable="True">
+  <UserControl.InputBindings>
+    <KeyBinding Key="Escape" Command="{Binding CancelCommand}"/>
+  </UserControl.InputBindings>
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+  </UserControl.Resources>
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+  <ui:DialogShell Title="{Binding WindowTitle}" CloseCommand="{Binding CancelCommand}" ShowCard="False" Padding="24,22">
+    <ui:DialogShell.Footer>
+      <StackPanel Orientation="Horizontal">
+        <Button Content="{Binding StartNowText}" Style="{StaticResource PillButton}" Padding="18,9" Command="{Binding StartNowCommand}"
+                ToolTip="Игнорирует поля даты и времени: дежурство начнётся с текущей минуты"
+                Visibility="{Binding IsNew, Converter={StaticResource BoolToVis}}"/>
+        <Button Content="{Binding ConfirmText}" Style="{StaticResource AccentButton}" Padding="22,9" Command="{Binding CreateCommand}"
+                Margin="0" IsDefault="True" ToolTip="Enter: с датой и временем из полей выше"/>
+      </StackPanel>
+    </ui:DialogShell.Footer>
+  <StackPanel>
+
+    <Grid Margin="0,10,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="12"/>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="12"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <ui:Field Label="Дата" Grid.Column="0">
+        <TextBox Text="{Binding DateText, UpdateSourceTrigger=PropertyChanged}" LostFocus="Field_LostFocus"/>
+      </ui:Field>
+      <ui:Field Label="Начало (МСК)" Grid.Column="2">
+        <TextBox Text="{Binding StartText, UpdateSourceTrigger=PropertyChanged}" LostFocus="Field_LostFocus"/>
+      </ui:Field>
+      <ui:Field Label="Конец (МСК)" Grid.Column="4">
+        <TextBox Text="{Binding EndText, UpdateSourceTrigger=PropertyChanged}" LostFocus="Field_LostFocus"/>
+      </ui:Field>
+    </Grid>
+    <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Style="{StaticResource MutedText}" FontSize="{StaticResource FontCaption}"
+               Text="Конец считается сам: начало плюс длительность. Можно писать без точек и двоеточий: 1530, 2510."/>
+    <TextBlock Text="{Binding EndNote}" Margin="0,4,0,0">
+      <TextBlock.Style>
+        <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+          <Style.Triggers>
+            <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+            <Trigger Property="Text" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+          </Style.Triggers>
+        </Style>
+      </TextBlock.Style>
+    </TextBlock>
+    <ItemsControl ItemsSource="{Binding QuickStarts}" Margin="0,10,0,0"
+                  Visibility="{Binding IsNew, Converter={StaticResource BoolToVis}}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <Button Content="{Binding Label}" Style="{StaticResource PillButton}" Padding="12,5" FontSize="{StaticResource FontSmall}" Margin="0,0,8,6"
+                  Command="{Binding DataContext.SetStartCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                  CommandParameter="{Binding}"/>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <Grid Margin="0,16,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="12"/>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="12"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <ui:Field Label="Напоминать каждые" Grid.Column="0">
+        <ComboBox ItemsSource="{Binding Intervals}" SelectedValuePath="Value" ItemTemplate="{StaticResource ChoiceTemplate}"
+                  SelectedValue="{Binding SelectedInterval, Mode=TwoWay}"/>
+      </ui:Field>
+      <ui:Field Label="Допуск" Grid.Column="2">
+        <ComboBox ItemsSource="{Binding Tolerances}" SelectedValuePath="Value" ItemTemplate="{StaticResource ChoiceTemplate}"
+                  SelectedValue="{Binding SelectedTolerance, Mode=TwoWay}"/>
+      </ui:Field>
+      <StackPanel Grid.Column="4">
+        <TextBlock Text="Звук" Style="{StaticResource MutedText}" Margin="0,0,0,10"/>
+        <CheckBox Style="{StaticResource SwitchStyle}" IsChecked="{Binding Sound, Mode=TwoWay}" Content="вкл"/>
+      </StackPanel>
+    </Grid>
+
+    <TextBlock Text="Место дежурства (для баллов)" Style="{StaticResource MutedText}" Margin="0,16,0,6"/>
+    <ComboBox ItemsSource="{Binding Places}" SelectedValuePath="Value" ItemTemplate="{StaticResource ChoiceTemplate}"
+              SelectedValue="{Binding SelectedPlace, Mode=TwoWay}"/>
+
+    <ui:Field Label="Название папки" Margin="0,16,0,0">
+      <Border Style="{StaticResource Readout}">
+        <DockPanel>
+          <Border DockPanel.Dock="Right" Style="{StaticResource AutoBadge}">
+            <TextBlock Text="авто" Foreground="{DynamicResource OkBrush}" FontSize="{StaticResource FontCaption}"/>
+          </Border>
+          <TextBlock Text="{Binding FolderName}" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+      </Border>
+    </ui:Field>
+
+    <TextBlock Text="{Binding SlotsTitle}" Style="{StaticResource MutedText}" Margin="0,16,0,6"/>
+    <ItemsControl ItemsSource="{Binding SlotLabels}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <WrapPanel/>
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <Border Background="{DynamicResource Panel2Brush}"
+                  CornerRadius="{StaticResource RadiusCtl}" Padding="9,3" Margin="0,0,6,6">
+            <TextBlock Text="{Binding}" FontSize="{StaticResource FontSmall}" Foreground="{DynamicResource SubBrush}"/>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <ui:Callout Margin="0,8,0,0" Title="В каждом слоте нужны бодикамера и телефон с временем на экране блокировки."
+                Text="Слот засчитывается в пределах допуска. Напоминание появляется поверх игры со звуком."/>
+
+    <ui:Callout IsWarning="True" Title="{Binding Warning}" Margin="0,12,0,0"
+                Visibility="{Binding HasWarning, Converter={StaticResource BoolToVis}}"/>
+    <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ErrBrush}" TextWrapping="Wrap" Margin="0,10,0,0"
+               Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}"/>
+
+    <TextBlock Text="Два стартовых скриншота (холл и стойка) положите вручную из «На проверку»."
+               Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,14,0,0"/>
+
+  </StackPanel>
+  </ui:DialogShell>
+  </ScrollViewer>
+</UserControl>

@@ -1,0 +1,351 @@
+﻿<UserControl x:Class="ShotDesk.UI.ReportPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:ShotDesk.UI"
+             Foreground="{DynamicResource TextBrush}" FontFamily="Segoe UI" FontSize="{StaticResource FontBody}" Focusable="True">
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+    <ui:FractionToStarConverter x:Key="FracStar"/>
+    <ui:IntOrZeroConverter x:Key="IntOrZero"/>
+  </UserControl.Resources>
+  <Grid Margin="{StaticResource PagePadding}" MaxWidth="{StaticResource PageContentWidth}">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+    </Grid.RowDefinitions>
+
+    <!-- Шапка -->
+    <DockPanel Grid.Row="0" Margin="0,0,0,16" MinHeight="{StaticResource PageHeadHeight}">
+      <Button DockPanel.Dock="Right" Style="{StaticResource CloseButton}" Margin="{StaticResource PageCloseGap}" VerticalAlignment="Center" Command="{Binding CloseCommand}"/>
+      <Button DockPanel.Dock="Right" Style="{StaticResource ReviewChip}" VerticalAlignment="Center" Command="{Binding OpenReviewCommand}"
+              Visibility="{Binding HasReviewNote, Converter={StaticResource BoolToVis}}" ToolTip="{Binding ReviewNote}">
+        <Button.Template>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd" Background="{DynamicResource WarnBgBrush}" CornerRadius="{StaticResource RadiusPill}" Padding="14,8">
+              <StackPanel Orientation="Horizontal">
+                <Border Width="8" Height="8" CornerRadius="{StaticResource RadiusXS}" Background="{DynamicResource PeachBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding ReviewShort}" Foreground="{DynamicResource PeachTextBrush}" FontWeight="SemiBold"/>
+              </StackPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Opacity" Value="0.85"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Button.Template>
+      </Button>
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <TextBlock Text="Отчёт за неделю" Style="{StaticResource PageTitle}" Margin="0,0,18,0"/>
+        <ComboBox ItemsSource="{Binding Weeks}" SelectedValuePath="Value" ItemTemplate="{StaticResource ChoiceTemplate}"
+                  SelectedValue="{Binding SelectedWeek, Mode=TwoWay}" MinWidth="190" Margin="0,0,10,0" ToolTip="Неделя"/>
+        <Border Background="{DynamicResource PanelBrush}" CornerRadius="{StaticResource RadiusPill}" Padding="3" VerticalAlignment="Center"
+                ToolTip="Профиль баллов (цены меняются в настройках)">
+<Grid x:Name="SegHost">
+            <Border x:Name="Pill" Background="{DynamicResource AccentBrush}" CornerRadius="{StaticResource RadiusPill}" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Hidden"/>
+                      <ListBox x:Name="ProfileList" ItemsSource="{Binding ProfileChoices}" SelectedValuePath="Value" SelectedValue="{Binding SelectedProfile, Mode=TwoWay}"
+                   ItemContainerStyle="{StaticResource SegItemSlide}" Background="Transparent" BorderThickness="0" Padding="0">
+            <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+          </ListBox>
+            <!-- те же подписи светлым цветом, видимые только внутри плашки: цвет меняется ровно там, куда заезжает плашка -->
+            <ItemsControl x:Name="PillText" ItemsSource="{Binding ProfileChoices}" IsHitTestVisible="False">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate><TextBlock Margin="16,7" Text="{Binding Label}" FontWeight="SemiBold" Foreground="{DynamicResource OnAccentBrush}"/></DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Grid>
+        </Border>
+      </StackPanel>
+    </DockPanel>
+
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="320"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+
+      <!-- Слева: итог, дни, ручной ввод -->
+      <Grid x:Name="LeftCol">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+          <Border x:Name="SummaryCard" Grid.Row="0" Style="{StaticResource Card}" Padding="20,18">
+            <StackPanel>
+              <TextBlock Text="ИТОГО" Style="{StaticResource SectionLabel}"/>
+              <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                <TextBlock Tag="Total" ui:Motion.Live="{Binding Total}" FontSize="{StaticResource FontDisplayXL}" FontWeight="Bold"/>
+                <TextBlock Text="баллов" Style="{StaticResource MutedText}" VerticalAlignment="Bottom" Margin="10,0,0,12"/>
+              </StackPanel>
+              <StackPanel Margin="0,2,0,12" Visibility="{Binding HasGoal, Converter={StaticResource BoolToVis}}">
+                <Grid Height="10" Margin="0,0,0,6">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{Binding GoalFraction, Converter={StaticResource FracStar}}"/>
+                    <ColumnDefinition Width="{Binding GoalFraction, Converter={StaticResource FracStar}, ConverterParameter=rest}"/>
+                  </Grid.ColumnDefinitions>
+                  <Border Grid.ColumnSpan="2" CornerRadius="{StaticResource RadiusXS}" Background="{DynamicResource Panel2Brush}"/>
+                  <Border Tag="GoalBar" CornerRadius="{StaticResource RadiusXS}" Background="{DynamicResource AccentBrush}"/>
+                </Grid>
+                <TextBlock Text="{Binding GoalText}" FontSize="{StaticResource FontSmall}" Style="{StaticResource MutedText}"/>
+              </StackPanel>
+              <ItemsControl ItemsSource="{Binding DayBars}" Margin="0,10,0,0">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Grid Margin="3,0" ToolTip="{Binding Tooltip}" Background="Transparent" Cursor="Hand">
+                      <Grid.InputBindings><MouseBinding MouseAction="LeftClick" Command="{Binding SelectCommand}"/></Grid.InputBindings>
+                      <Grid.RowDefinitions>
+                        <RowDefinition Height="18"/><RowDefinition Height="100"/><RowDefinition Height="Auto"/>
+                      </Grid.RowDefinitions>
+                      <TextBlock Tag="DayLabel" Text="{Binding PointsText}" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,2"/>
+                      <Border Tag="DayBar" Grid.Row="1" Height="{Binding Height}" VerticalAlignment="Bottom" CornerRadius="{StaticResource RadiusS}"
+                              RenderTransformOrigin="0.5,1">
+                        <Border.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1"/></Border.RenderTransform>
+                        <Border.Style>
+                          <Style TargetType="Border">
+                            <Setter Property="Background" Value="{DynamicResource Hue0Brush}"/>
+                            <Setter Property="Opacity" Value="0.5"/>
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding IsMax}" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                <Setter Property="Opacity" Value="1"/>
+                              </DataTrigger>
+                              <DataTrigger Binding="{Binding Points}" Value="0">
+                                <Setter Property="Background" Value="{DynamicResource Panel2Brush}"/>
+                                <Setter Property="Opacity" Value="1"/>
+                              </DataTrigger>
+                              <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                <Setter Property="Opacity" Value="1"/>
+                                <Setter Property="BorderThickness" Value="2"/>
+                                <Setter Property="BorderBrush" Value="{DynamicResource TextBrush}"/>
+                                <DataTrigger.EnterActions>
+                                  <BeginStoryboard>
+                                    <Storyboard>
+                                      <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1.18" Duration="0:0:0.16">
+                                        <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                      </DoubleAnimation>
+                                      <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.9" To="1" Duration="0:0:0.22">
+                                        <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction>
+                                      </DoubleAnimation>
+                                    </Storyboard>
+                                  </BeginStoryboard>
+                                </DataTrigger.EnterActions>
+                                <DataTrigger.ExitActions>
+                                  <BeginStoryboard>
+                                    <Storyboard>
+                                      <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.14"/>
+                                    </Storyboard>
+                                  </BeginStoryboard>
+                                </DataTrigger.ExitActions>
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </Border.Style>
+                      </Border>
+                      <TextBlock Grid.Row="2" Text="{Binding Day}" HorizontalAlignment="Center" FontSize="{StaticResource FontCaption}" Margin="0,6,0,0">
+                        <TextBlock.Style>
+                          <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{DynamicResource SubBrush}"/>
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding IsToday}" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                                <Setter Property="FontWeight" Value="Bold"/>
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </TextBlock.Style>
+                      </TextBlock>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="Нажмите на столбик: справа покажем, за что набраны баллы дня." Style="{StaticResource MutedText}" FontSize="{StaticResource FontSmall}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+            </StackPanel>
+          </Border>
+
+          <Border Grid.Row="1" Tag="Manual" Style="{StaticResource Card}" Padding="20,16" Margin="0,14,0,0" VerticalAlignment="Top">
+            <Grid>
+              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+              <TextBlock x:Name="ManualHead" Text="ВВОДИТСЯ ВРУЧНУЮ" Style="{StaticResource SectionLabel}" Margin="0,0,0,4"/>
+              <!-- список счётчиков прокручивается внутри карточки; место под полосу прокрутки занято всегда, поэтому ничего не сдвигается -->
+              <ScrollViewer x:Name="CounterScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="260">
+              <ItemsControl ItemsSource="{Binding Counters}" Margin="0,0,12,0">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Grid Tag="ManualRow" Margin="0,0,0,12">
+                      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Grid.ColumnSpan="2" Text="{Binding Title, Mode=OneWay}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                      <TextBlock Grid.Row="1" VerticalAlignment="Center" Style="{StaticResource MutedText}" FontSize="{StaticResource FontSmall}">
+                        <Run Text="по "/><Run Text="{Binding Points, Mode=OneWay}"/><Run Text=" б."/>
+                      </TextBlock>
+                      <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="−" Command="{Binding DecCommand}" Padding="0" Width="34" Height="34" Margin="0" FontSize="{StaticResource FontLarge}" ToolTip="Меньше"/>
+                        <TextBox MaxLength="3" Text="{Binding Count, Converter={StaticResource IntOrZero}, UpdateSourceTrigger=PropertyChanged}" LostFocus="NumBox_LostFocus" Width="50" HorizontalContentAlignment="Center" Margin="6,0"/>
+                        <Button Content="+" Command="{Binding IncCommand}" Padding="0" Width="34" Height="34" Margin="0" FontSize="{StaticResource FontLarge}" ToolTip="Больше"/>
+                      </StackPanel>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              </ScrollViewer>
+              <StackPanel x:Name="ManualFoot" Grid.Row="2">
+              <TextBlock Text="Мероприятия, благодарности, доп. услуги (сумма баллов)" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,8,0,6"/>
+              <TextBox MaxLength="5" HorizontalContentAlignment="Right" Text="{Binding ManualSum, Converter={StaticResource IntOrZero}, UpdateSourceTrigger=PropertyChanged}" LostFocus="NumBox_LostFocus"/>
+              <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,14,0,10"/>
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Right" ui:Motion.Live="{Binding ManualTotal}" FontWeight="Bold"/>
+                <TextBlock Text="Сумма вручную" Style="{StaticResource MutedText}"/>
+              </DockPanel>
+              </StackPanel>
+            </Grid>
+          </Border>
+      </Grid>
+
+      <!-- Справа: что насчитано -->
+      <Border Grid.Column="2" Style="{StaticResource Card}" Padding="24,20,24,18">
+        <Grid>
+          <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+              <!-- разбор дня (по нажатию на столбик) -->
+              <StackPanel Visibility="{Binding IsDayView, Converter={StaticResource BoolToVis}}">
+                <StackPanel.Style>
+                  <Style TargetType="StackPanel">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding IsDayView}" Value="True">
+                        <DataTrigger.EnterActions>
+                          <BeginStoryboard><Storyboard>
+                            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.2"/>
+                          </Storyboard></BeginStoryboard>
+                        </DataTrigger.EnterActions>
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </StackPanel.Style>
+                <DockPanel Margin="0,0,0,16">
+                  <Button DockPanel.Dock="Right" Style="{StaticResource PillButton}" Padding="14,8" Command="{Binding BackToFullCommand}"
+                          ToolTip="Вернуться к полному отчёту за неделю (или нажмите на тот же столбик ещё раз)"><ui:IconText Text="Весь отчёт" Glyph="{StaticResource IconArrowLeft}"/></Button>
+                  <TextBlock Text="{Binding DayHeader}" FontSize="{StaticResource FontHeading}" FontWeight="Bold" VerticalAlignment="Center"/>
+                </DockPanel>
+                <TextBlock Text="В этот день баллов нет." Style="{StaticResource MutedText}" Visibility="{Binding NoDayRows, Converter={StaticResource BoolToVis}}"/>
+                <ItemsControl ItemsSource="{Binding DayRows}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Grid x:Name="DayRow" Margin="0,0,0,11">
+                        <Grid.Triggers>
+                          <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                            <BeginStoryboard>
+                              <Storyboard>
+                                <DoubleAnimation Storyboard.TargetName="DayRow" Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.22"/>
+                                <DoubleAnimation Storyboard.TargetName="DayFill" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0" To="1" Duration="0:0:0.5">
+                                  <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                </DoubleAnimation>
+                              </Storyboard>
+                            </BeginStoryboard>
+                          </EventTrigger>
+                        </Grid.Triggers>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="290"/><ColumnDefinition Width="*" MinWidth="40"/><ColumnDefinition Width="100"/><ColumnDefinition Width="52"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}"/>
+                        <Grid Grid.Column="1" VerticalAlignment="Center" Margin="12,0,14,0">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="{Binding BarFraction, Converter={StaticResource FracStar}}"/>
+                            <ColumnDefinition Width="{Binding BarFraction, Converter={StaticResource FracStar}, ConverterParameter=rest}"/>
+                          </Grid.ColumnDefinitions>
+                          <Border Grid.ColumnSpan="2" Height="8" CornerRadius="{StaticResource RadiusXS}" Background="{DynamicResource Panel2Brush}"/>
+                          <Border x:Name="DayFill" Style="{StaticResource HueBar}" HorizontalAlignment="Stretch" RenderTransformOrigin="0,0.5">
+                            <Border.RenderTransform><ScaleTransform ScaleX="1"/></Border.RenderTransform>
+                          </Border>
+                        </Grid>
+                        <TextBlock Grid.Column="2" Text="{Binding Detail}" Style="{StaticResource MutedText}" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="{StaticResource FontSmall}"/>
+                        <TextBlock Grid.Column="3" Text="{Binding Points}" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{Binding DayNote}" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+              </StackPanel>
+              <StackPanel Visibility="{Binding IsFullView, Converter={StaticResource BoolToVis}}">
+                <StackPanel.Style>
+                  <Style TargetType="StackPanel">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding IsFullView}" Value="True">
+                        <DataTrigger.EnterActions>
+                          <BeginStoryboard><Storyboard>
+                            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.2"/>
+                          </Storyboard></BeginStoryboard>
+                        </DataTrigger.EnterActions>
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </StackPanel.Style>
+              <StackPanel Margin="0,0,0,20" Visibility="{Binding HasChecklist, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="{Binding ChecklistTitle}" Style="{StaticResource SectionLabel}" Margin="0,0,0,10"/>
+                <ItemsControl ItemsSource="{Binding Checklist}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Grid Margin="0,0,0,10" ToolTip="{Binding Title}">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="24"/><ColumnDefinition Width="*"/><ColumnDefinition Width="150"/><ColumnDefinition Width="86"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding Mark}" FontWeight="Bold" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="1" Text="{Binding Title}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                        <Grid Grid.Column="2" Height="8" Margin="12,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left" Width="150">
+                          <Border CornerRadius="{StaticResource RadiusXS}" Background="{DynamicResource Panel2Brush}"/>
+                          <Border CornerRadius="{StaticResource RadiusXS}" Background="{DynamicResource AccentBrush}" HorizontalAlignment="Left" Width="{Binding BarWidth}"/>
+                        </Grid>
+                        <TextBlock Grid.Column="3" Text="{Binding Text}" Style="{StaticResource MutedText}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+              <ui:EmptyState Compact="True" Title="За эту неделю баллов пока нет"
+                             Text="Сюда попадут скриншоты по действиям, дежурства, брифинги и проверки отдела. Ручные пункты слева тоже идут в итог."
+                             Visibility="{Binding NoLines, Converter={StaticResource BoolToVis}}"/>
+              <ItemsControl ItemsSource="{Binding Sections}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <StackPanel Margin="0,0,0,18">
+                      <TextBlock Tag="Row" Text="{Binding Title}" Style="{StaticResource SectionLabel}" Margin="0,0,0,10"/>
+                      <ItemsControl ItemsSource="{Binding Lines}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <Grid Tag="Row" Margin="0,0,0,11">
+                              <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="290"/><ColumnDefinition Width="*" MinWidth="40"/><ColumnDefinition Width="100"/><ColumnDefinition Width="52"/>
+                              </Grid.ColumnDefinitions>
+                              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}"/>
+                              <Grid Grid.Column="1" VerticalAlignment="Center" Margin="12,0,14,0">
+                                <Grid.ColumnDefinitions>
+                                  <ColumnDefinition Width="{Binding BarFraction, Converter={StaticResource FracStar}}"/>
+                                  <ColumnDefinition Width="{Binding BarFraction, Converter={StaticResource FracStar}, ConverterParameter=rest}"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.ColumnSpan="2" Height="8" CornerRadius="{StaticResource RadiusXS}" Background="{DynamicResource Panel2Brush}"/>
+                                <Border Tag="LineBar" Style="{StaticResource HueBar}" HorizontalAlignment="Stretch"/>
+                              </Grid>
+                              <TextBlock Grid.Column="2" Text="{Binding Detail}" Style="{StaticResource MutedText}" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="{StaticResource FontSmall}"/>
+                              <TextBlock Tag="Num" Grid.Column="3" Text="{Binding Sum}" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
+          <DockPanel Grid.Row="1" Margin="0,12,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+              <Button Content="Сохранить в файл…" Command="{Binding SaveFileCommand}" Style="{StaticResource PillButton}" Padding="16,9" Margin="0,0,8,0"/>
+              <Button Content="Копировать отчёт" Command="{Binding CopyCommand}" Style="{StaticResource AccentButton}" Padding="18,9" Margin="0"
+                      ToolTip="Текст отчёта в буфер обмена"/>
+            </StackPanel>
+            <TextBlock Text="{Binding Info}" Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
+          </DockPanel>
+        </Grid>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

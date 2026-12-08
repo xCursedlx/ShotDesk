@@ -1,0 +1,124 @@
+<UserControl x:Class="ShotDesk.UI.ReviewPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:ShotDesk.UI"
+             Foreground="{DynamicResource TextBrush}"
+             FontFamily="Segoe UI" FontSize="{StaticResource FontBody}" Focusable="True">
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+    <ui:ImageFileConverter x:Key="ImgConv"/>
+  </UserControl.Resources>
+  <Grid Margin="20">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*"/>
+      <ColumnDefinition Width="18"/>
+      <ColumnDefinition Width="340"/>
+    </Grid.ColumnDefinitions>
+
+    <!-- Кадр -->
+    <Border Style="{StaticResource Card}" Padding="0">
+      <Grid>
+        <Image x:Name="FrameImage" Source="{Binding CurrentPath, Converter={StaticResource ImgConv}, ConverterParameter=1800, IsAsync=True}"
+               Stretch="Uniform" Margin="6" MouseLeftButtonDown="Image_Click" Cursor="Hand"
+               ToolTip="Двойной щелчок — открыть в просмотрщике Windows"
+               Visibility="{Binding HasItems, Converter={StaticResource BoolToVis}}"/>
+        <ui:EmptyState Title="Всё разобрано" Text="В папках «На проверку» кадров не осталось"
+                       Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}"/>
+      </Grid>
+    </Border>
+
+    <!-- Панель справа -->
+    <Grid Grid.Column="2">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
+        <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+
+      <DockPanel Margin="4,0,4,0">
+        <Button DockPanel.Dock="Right" Style="{StaticResource CloseButton}" VerticalAlignment="Center" Margin="8,0,0,0" Command="{Binding CloseCommand}"/>
+        <Border DockPanel.Dock="Right" CornerRadius="{StaticResource RadiusM}" Padding="10,3" Background="{DynamicResource HoverBrush}" VerticalAlignment="Center">
+          <TextBlock Text="{Binding CounterText}" Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold" FontSize="{StaticResource FontSmall}"/>
+        </Border>
+        <Button DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Margin="0,0,10,0" VerticalAlignment="Center"
+                Command="{Binding PopOutCommand}" Visibility="{Binding CanPopOut, Converter={StaticResource BoolToVis}}"
+                ToolTip="Открыть разбор в отдельном окне">
+          <TextBlock Text="↗ В окне" Style="{StaticResource MutedText}" FontSize="{StaticResource FontSmall}"/>
+        </Button>
+        <TextBlock Text="На проверку" FontSize="{StaticResource FontTitle}" FontWeight="Bold"/>
+      </DockPanel>
+
+      <!-- О кадре -->
+      <Border Grid.Row="1" Margin="0,12,0,0" Padding="16,12" Style="{StaticResource Card}"
+              Visibility="{Binding HasItems, Converter={StaticResource BoolToVis}}">
+        <StackPanel>
+          <TextBlock Text="{Binding ReasonText}" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}" FontWeight="SemiBold" FontSize="{StaticResource FontSmallPlus}"/>
+          <Grid Margin="0,10,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="Время" Style="{StaticResource MutedText}" FontSize="{StaticResource FontCaption}"/>
+              <TextBlock Text="{Binding TimeText}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Margin="10,0,0,0">
+              <TextBlock Text="Место" Style="{StaticResource MutedText}" FontSize="{StaticResource FontCaption}"/>
+              <TextBlock Text="{Binding PlaceText}" Margin="0,2,0,0"/>
+            </StackPanel>
+          </Grid>
+          <TextBlock Text="{Binding FileName}" TextWrapping="Wrap" FontSize="{StaticResource FontCaption}" Foreground="{DynamicResource SubBrush}" Margin="0,10,0,0"/>
+        </StackPanel>
+      </Border>
+
+      <!-- Действия: у каждого свой цвет; прочее отдельной группой ниже -->
+      <ScrollViewer Grid.Row="2" Margin="0,14,0,0" VerticalScrollBarVisibility="Auto"
+                    Visibility="{Binding HasItems, Converter={StaticResource BoolToVis}}">
+        <StackPanel>
+          <TextBlock Text="ЧТО ЭТО ЗА ДЕЙСТВИЕ" Style="{StaticResource SectionLabel}" Margin="4,0,0,8"/>
+          <ItemsControl ItemsSource="{Binding Actions}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Button Style="{StaticResource ActionTile}"
+                        Command="{Binding DataContext.AssignCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        CommandParameter="{Binding}"/>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <Border Height="1" Background="{DynamicResource LineBrush}" Margin="4,8,4,14"/>
+          <TextBlock Text="ДРУГОЕ" Style="{StaticResource SectionLabel}" Margin="4,0,0,8"/>
+          <UniformGrid Columns="2">
+            <Button Padding="10,10" Margin="0,0,4,0" Command="{Binding ToBriefingCommand}"
+                    ToolTip="В папку брифинга, который шёл в момент снимка. Снят вне брифинга: предупредим  (B)">
+              <TextBlock Text="В брифинг  ·  B" FontWeight="SemiBold"/>
+            </Button>
+            <Button Padding="10,10" Margin="4,0,0,0" Command="{Binding ToDutyCommand}"
+                    ToolTip="В папку дежурства, которое шло в момент снимка. Снят вне дежурства: предупредим  (D)">
+              <TextBlock Text="В дежурство  ·  D" FontWeight="SemiBold"/>
+            </Button>
+          </UniformGrid>
+          <Button Padding="10,10" Margin="0,8,0,0" Command="{Binding ToHadCommand}"
+                  Visibility="{Binding IsHad, Converter={StaticResource BoolToVis}}"
+                  ToolTip="В папку рации, проверки прогулов или инвентаря (для рации: папка сотрудника)">
+            <TextBlock Text="В событие отдела" FontWeight="SemiBold"/>
+          </Button>
+          <Button Padding="10,10" Margin="0,8,0,0" Command="{Binding ToFolderCommand}" ToolTip="Например, удостоверение: в папку «Документы»  (F)">
+            <TextBlock Text="В папку…  ·  F" FontWeight="SemiBold"/>
+          </Button>
+          <Button Style="{StaticResource DangerButton}" Padding="10,10" Margin="0,8,0,0" Command="{Binding DeleteCommand}" ToolTip="Удалить в корзину  (Del)">
+            <TextBlock Text="Удалить  ·  Del" FontWeight="SemiBold"/>
+          </Button>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- Навигация -->
+      <StackPanel Grid.Row="3" Margin="0,12,0,0">
+        <TextBlock Text="{Binding Status}" Foreground="{DynamicResource OkBrush}" TextWrapping="Wrap" Margin="4,0,0,8"/>
+        <UniformGrid Columns="2" Visibility="{Binding HasItems, Converter={StaticResource BoolToVis}}">
+          <Button Style="{StaticResource PillButton}" Command="{Binding PrevCommand}" Margin="0,0,4,0"><ui:IconText Text="Назад" Glyph="{StaticResource IconArrowLeft}"/></Button>
+          <Button Style="{StaticResource PillButton}" Command="{Binding NextCommand}" Margin="4,0,0,0"><ui:IconText Text="Пропустить" Glyph="{StaticResource IconArrowRight}" Trailing="True"/></Button>
+        </UniformGrid>
+        <Button Style="{StaticResource PillButton}" Content="Отменить" Command="{Binding UndoCommand}" Visibility="{Binding CanUndo, Converter={StaticResource BoolToVis}}" Margin="0,8,0,0" ToolTip="Отменить последний перенос (Ctrl+Z)"/>
+      </StackPanel>
+    </Grid>
+  </Grid>
+</UserControl>

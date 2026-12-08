@@ -1,0 +1,23 @@
+# Литералы в XAML вне темы: файл, правило, сколько. Число должно только уменьшаться.
+CameraDiagPage.xaml space 16
+CloseChoiceWindow.xaml space 2
+CloudPage.xaml space 26
+CloudUploadPage.xaml space 17
+ConfirmWindow.xaml space 4
+DutyPage.xaml space 21
+FolderPickPage.xaml space 4
+FolderPickWindow.xaml space 5
+HadWorkPage.xaml space 59
+MainWindow.xaml radius 1
+MainWindow.xaml space 149
+NewBriefingPage.xaml space 19
+NewDutyPage.xaml space 20
+NewHadEventPage.xaml space 13
+NotesWindow.xaml space 64
+PromptWindow.xaml space 3
+PsedChecksPage.xaml space 5
+ReportPage.xaml space 44
+ReviewPage.xaml space 32
+SchedulePage.xaml space 14
+SettingsPage.xaml space 70
+WizardWindow.xaml space 13
