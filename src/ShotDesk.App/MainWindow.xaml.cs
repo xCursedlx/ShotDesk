@@ -29,6 +29,12 @@ public partial class MainWindow : Window
             if (!IsVisible) { StopFrames(); ImageFileConverter.ReleaseMemory(); }
             else if (DataContext is MainViewModel shown) PrefetchThumbs(shown);
         };
+        // панель, придержанная на время щелчка по кадру, открывается после отпускания кнопки (когда список уже отпустил мышь)
+        AddHandler(PreviewMouseLeftButtonUpEvent, new MouseButtonEventHandler((_, _) =>
+        {
+            if (_holdSide) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(ReleaseSidePanel));
+        }), true);
+        Deactivated += (_, _) => ReleaseSidePanel();
         // Рамку выделения ведёт область списка, а не сам ListBox: у ListBox при захвате мыши включается своя автопрокрутка,
         // которая при выходе курсора за край перескакивала к первому или последнему кадру.
         ThumbArea.PreviewMouseMove += (s, e) => { if (ThumbArea.IsMouseCaptured) Thumbs_MouseMove(s, e); };
@@ -123,6 +129,21 @@ public partial class MainWindow : Window
         while (d != null && d is not System.Windows.Controls.ListBoxItem)
             d = d is System.Windows.Media.Visual ? System.Windows.Media.VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
         return d as System.Windows.Controls.ListBoxItem;
+    }
+
+    // Щелчок по кадру при закрытой панели: пока кнопка нажата, панель не выезжает. Иначе сетка перестраивается под курсором,
+    // и список выделяет (как при протягивании) соседний кадр, оказавшийся на этом месте.
+    bool _holdSide;
+    object? _heldItem, _openedByClick;
+
+    void ReleaseSidePanel()
+    {
+        if (!_holdSide) return;
+        _holdSide = false;
+        if (DataContext is not MainViewModel vm) return;
+        vm.FreezeSidePanel(false, keepState: false);
+        if (vm.IsSidePanelVisible) _openedByClick = _heldItem;
+        _heldItem = null;
     }
 
     long _lastSelSync;
@@ -469,8 +490,18 @@ public partial class MainWindow : Window
 
     void Thumbs_MouseDown(object sender, MouseButtonEventArgs e)
     {
+        ReleaseSidePanel();
         _dragStart = e.GetPosition(ThumbList); _dragging = false; _deferSingle = null;
         var item = ItemOf(e.OriginalSource);
+        var opened = _openedByClick; _openedByClick = null;
+        // Второй щелчок двойного щелчка: панель уже открылась и кадры переехали, под курсором может быть другой.
+        // Выбор не меняем, и двойной щелчок открывает тот кадр, по которому щёлкнули первым.
+        if (e.ClickCount == 2 && opened != null && !InsideScrollBar(e.OriginalSource) && !ReferenceEquals(item?.DataContext, opened)
+            && DataContext is MainViewModel current && ReferenceEquals(current.SelectedFile, opened))
+        {
+            _pressedOnItem = false; e.Handled = true;
+            return;
+        }
         _pressedOnItem = item != null;
         if (item == null && !InsideScrollBar(e.OriginalSource))
         {
@@ -495,11 +526,19 @@ public partial class MainWindow : Window
         if (item != null && item.IsSelected && ThumbList.SelectedItems.Count > 1 && Keyboard.Modifiers == ModifierKeys.None)
         {
             _deferSingle = item; e.Handled = true; ThumbList.Focus();
+            return;
+        }
+        // обычный щелчок по кадру при закрытой панели (сам выбор делает список сразу после этого обработчика)
+        if (item != null && Keyboard.Modifiers == ModifierKeys.None && DataContext is MainViewModel { IsSidePanelVisible: false } vm)
+        {
+            _holdSide = true; _heldItem = item.DataContext;
+            vm.FreezeSidePanel(true);
         }
     }
 
     void Thumbs_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
     {
+        if (_holdSide && e.LeftButton != MouseButtonState.Pressed) ReleaseSidePanel();     // отпускание прошло мимо окна
         if (_pendingMarquee && e.LeftButton == MouseButtonState.Pressed)
         {
             var q = e.GetPosition(ThumbList);
@@ -528,7 +567,7 @@ public partial class MainWindow : Window
             System.Windows.DragDrop.DoDragDrop(ThumbList, data, System.Windows.DragDropEffects.Copy);
         }
         catch (Exception ex) { ShotDesk.Core.AppLog.Write("Перетаскивание кадров: " + ex.Message); }
-        finally { _dragging = false; }
+        finally { _dragging = false; ReleaseSidePanel(); }         // после переноса отпускание кнопки до окна не доходит
     }
 
     /// <summary>Отпустили кнопку: если щёлкнули по кадру из группы, выделяется только он; щелчок по уже выбранному кадру возвращает спрятанную панель.</summary>

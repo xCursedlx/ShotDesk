@@ -280,6 +280,33 @@ public class ReviewPanelTests : IDisposable
     }
 
     [Fact]
+    public void Side_panel_held_during_click_opens_after_release()
+    {
+        Shot("18-51-00"); Shot("18-52-00");
+        var vm = Make();
+        vm.SelectedRow = vm.Rows.First(r => r.Name == "12.10_18.10");
+
+        vm.FreezeSidePanel(true);                                  // нажали на кадр: пока кнопка не отпущена, сетка не перестраивается
+        vm.SelectedFile = vm.Files[0];
+        Assert.False(vm.IsSidePanelVisible);
+        var raised = false;
+        vm.PropertyChanged += (_, e) => raised |= e.PropertyName == nameof(MainViewModel.IsSidePanelVisible);
+        vm.FreezeSidePanel(false, keepState: false);
+        Assert.True(raised);
+        Assert.True(vm.IsSidePanelVisible);
+    }
+
+    [Fact]
+    public void Thumb_click_holds_side_panel_until_button_release()
+    {
+        var code = File.ReadAllText(Path.Combine(ThemeSource.AppDir(), "MainWindow.xaml.cs"));
+        Assert.Contains("MainViewModel { IsSidePanelVisible: false }", code);
+        Assert.Contains("vm.FreezeSidePanel(false, keepState: false)", code);
+        Assert.Contains("new Action(ReleaseSidePanel)", code);
+        Assert.Contains("finally { _dragging = false; ReleaseSidePanel(); }", code);
+    }
+
+    [Fact]
     public async Task Refresh_of_same_folder_does_not_show_loading_state()
     {
         Shot("18-51-00");

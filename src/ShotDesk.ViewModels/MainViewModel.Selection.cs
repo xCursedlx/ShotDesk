@@ -37,13 +37,15 @@ public sealed partial class MainViewModel
     bool _sideFrozen, _frozenVisible;
     /// <summary>Идёт выделение рамкой: состояние панели справа не меняется, чтобы кадры не сдвигались под рукой.</summary>
     public bool IsSidePanelFrozen => _sideFrozen;
-    public void FreezeSidePanel(bool on)
+    /// <param name="keepState">true (рамка): после отпускания панель остаётся как была. false (обычный щелчок по кадру):
+    /// панель только ждала, пока отпустят кнопку, и теперь открывается.</param>
+    public void FreezeSidePanel(bool on, bool keepState = true)
     {
         if (on == _sideFrozen) return;
         if (on) { _frozenVisible = IsSidePanelVisible; _sideFrozen = true; return; }
         var keep = _frozenVisible;
         _sideFrozen = false;
-        if (_selectedFile != null) _panelHidden = !keep;      // выделение рамкой панель сама не открывает и не прячет
+        if (keepState && _selectedFile != null) _panelHidden = !keep;      // выделение рамкой панель сама не открывает и не прячет
         Raise(nameof(IsSidePanelVisible));
     }
     public ICommand HideSidePanelCommand => _hideSidePanel ??= new RelayCommand(() =>
