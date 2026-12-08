@@ -29,7 +29,13 @@ public sealed partial class MainViewModel
         Raise(nameof(DeleteLabel));
         Raise(nameof(ActionsTitle));
         Raise(nameof(TransferText));
+        // группы больше нет: подсказка о ней гаснет сразу, а не через общий срок сообщения
+        if (_selectedFiles.Count < 2 && _status.StartsWith(SelectionStatusStart, StringComparison.Ordinal)) StatusText = ReadyText;
     }
+
+    const string SelectionStatusStart = "Выбрано кадров: ";
+    /// <summary>Подсказка в строке состояния, когда выделено несколько кадров.</summary>
+    public void ShowSelectionStatus(int count) => StatusText = $"{SelectionStatusStart}{count}. Ctrl+C копирует их, а перетащить можно в окно загрузки или в папку.";
 
     /// <summary>Панель справа видна, когда выбран кадр (или открыт перенос) и её не спрятали стрелкой.</summary>
     public bool IsSidePanelVisible => _sideFrozen ? _frozenVisible : !_panelHidden && (_selectedFile != null || _transfer != null);

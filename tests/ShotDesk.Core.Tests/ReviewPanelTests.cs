@@ -307,6 +307,23 @@ public class ReviewPanelTests : IDisposable
     }
 
     [Fact]
+    public void Selection_status_is_cleared_when_group_is_gone()
+    {
+        Shot("18-51-00"); Shot("18-52-00");
+        var vm = Make();
+        vm.SelectedRow = vm.Rows.First(r => r.Name == "12.10_18.10");
+        vm.SetSelectedFiles(vm.Files);
+        vm.ShowSelectionStatus(2);
+        Assert.StartsWith("Выбрано кадров: 2.", vm.StatusText);
+        vm.SetSelectedFiles(Array.Empty<ThumbVM>());
+        Assert.Equal("Готово", vm.StatusText);
+
+        vm.ShowStatus("Скопировано файлов: 2.");                   // чужие сообщения не трогаем
+        vm.SetSelectedFiles(Array.Empty<ThumbVM>());
+        Assert.StartsWith("Скопировано", vm.StatusText);
+    }
+
+    [Fact]
     public async Task Refresh_of_same_folder_does_not_show_loading_state()
     {
         Shot("18-51-00");

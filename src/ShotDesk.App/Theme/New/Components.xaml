@@ -150,7 +150,7 @@
           </Border>
           <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="6" Padding="6,1,6,2"
                   CornerRadius="{StaticResource RadiusXS}" Background="{StaticResource TileScrimBrush}">
-            <TextBlock Text="{Binding ClockText}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSmall}"
+            <TextBlock Text="{Binding ClockText}" FontSize="{StaticResource FontSmall}"
                        Foreground="{StaticResource TileScrimTextBrush}"/>
           </Border>
           <Border x:Name="Flag" HorizontalAlignment="Left" VerticalAlignment="Top" Padding="9,3,9,4" Visibility="Collapsed"

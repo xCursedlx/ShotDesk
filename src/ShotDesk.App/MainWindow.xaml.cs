@@ -228,7 +228,7 @@ public partial class MainWindow : Window
         if (_marquee && _marqueeMoved) return;                 // пока тянем рамку, модель обновляется пачкой (SyncSelection), а не на каждый кадр
         var list = ThumbList.SelectedItems.OfType<ThumbVM>().ToList();
         vm.SetSelectedFiles(list);
-        if (list.Count > 1 && !vm.IsSidePanelFrozen) vm.ShowStatus($"Выбрано кадров: {list.Count}. Ctrl+C копирует их, а перетащить можно в окно загрузки или в папку.");
+        if (list.Count > 1 && !vm.IsSidePanelFrozen) vm.ShowSelectionStatus(list.Count);
     }
 
     // ── рамка выделения: зажали левую кнопку на пустом месте и тянем, как в проводнике ──
@@ -433,7 +433,7 @@ public partial class MainWindow : Window
         {
             vm?.FreezeSidePanel(false);
             if (vm != null && vm.SelectedFiles.Count > 1)
-                vm.ShowStatus($"Выбрано кадров: {vm.SelectedFiles.Count}. Ctrl+C копирует их, а перетащить можно в окно загрузки или в папку.");
+                vm.ShowSelectionStatus(vm.SelectedFiles.Count);
         }
         // щелчок по пустому месту (в том числе между кадрами) снимает выделение
         else if (clickOnly && !_marqueeCtrl) ThumbList.SelectedItems.Clear();

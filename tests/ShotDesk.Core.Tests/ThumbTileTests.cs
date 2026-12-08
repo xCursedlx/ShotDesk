@@ -67,6 +67,8 @@ public class ThumbTileTests : IDisposable
             Assert.DoesNotContain("Thumb_", t);   // в словаре темы обработчиков быть не может
         }
         Assert.Contains("{Binding ClockText}", fresh);
+        // свойства Typography уводят TextBlock с быстрого пути разметки: на каждой плитке это заметно при прокрутке
+        Assert.DoesNotContain("{Binding ClockText}\" Typography", fresh);
         Assert.Contains("{Binding Line1}", fresh);
         Assert.Contains("{Binding Line2}", fresh);
         Assert.Contains("ConverterParameter=12", fresh);
