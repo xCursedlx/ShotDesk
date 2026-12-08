@@ -1,0 +1,10 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+  <!-- Новый стиль: чем его размеры отличаются от Theme/Tokens/Shape.xaml. UiStyleLoader подключает этот словарь последним,
+       поэтому значения здесь действуют, сколько бы раз другие словари ни подключали классический Shape.xaml. -->
+  <!-- Плитки плотнее (поле 6 вместо 10) и панель кадра уже: при открытой панели в строке на колонку больше. -->
+  <sys:Double x:Key="ThumbMinWidth">215</sys:Double>
+  <sys:Double x:Key="SidePanelWidth">340</sys:Double>
+  <sys:Double x:Key="ThumbHeaderIndent">6</sys:Double>
+</ResourceDictionary>

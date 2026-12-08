@@ -163,12 +163,22 @@ public class ThumbTileTests : IDisposable
     {
         Assert.Contains("MinItemWidth=\"{DynamicResource ThumbMinWidth}\"", App("MainWindow.xaml"));
         var shape = App(Path.Combine("Theme", "Tokens", "Shape.xaml"));
-        // в словаре компонентов нового стиля: он просматривается первым (в Controls значение перекрыл бы Shape из Components)
-        var fresh = App(Path.Combine("Theme", "New", "Components.xaml"));
+        // отдельный словарь, подключаемый последним: повторное подключение Shape.xaml из других словарей его не перекроет
+        var fresh = App(Path.Combine("Theme", "New", "Tokens.xaml"));
         Assert.Contains("x:Key=\"SidePanelWidth\">372<", shape);
         Assert.Contains("x:Key=\"SidePanelWidth\">340<", fresh);
         Assert.Contains("x:Key=\"ThumbMinWidth\">215<", fresh);
-        Assert.DoesNotContain("SidePanelWidth", App(Path.Combine("Theme", "New", "Controls.xaml")));
+        foreach (var part in new[] { "Controls.xaml", "Components.xaml" })
+            Assert.DoesNotContain("x:Key=\"SidePanelWidth\"", App(Path.Combine("Theme", "New", part)));
+        // всё, что переопределяет новый стиль, существует и в классических токенах (опечатка в имени ничего бы не перекрыла)
+        foreach (System.Text.RegularExpressions.Match key in System.Text.RegularExpressions.Regex.Matches(fresh, "x:Key=\"([^\"]+)\""))
+            Assert.Contains(key.Value, shape);
+        // сначала загружаются все словари нового стиля, потом подменяются; токены — в конец
+        var loader = App("UiStyleLoader.cs");
+        var load = loader.IndexOf("tokens = Load(file);", StringComparison.Ordinal);
+        var swap = loader.IndexOf("foreach (var (i, d) in swap) parts[i] = d;", StringComparison.Ordinal);
+        Assert.True(load > 0 && swap > load);
+        Assert.True(loader.IndexOf("parts.Add(tokens);", StringComparison.Ordinal) > swap);
         Assert.Contains("TryFindResource(\"SidePanelWidth\")", App("MainWindow.xaml.cs"));
     }
 

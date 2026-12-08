@@ -12,12 +12,7 @@
   </ResourceDictionary.MergedDictionaries>
 
   <BooleanToVisibilityConverter x:Key="StripBoolToVis"/>
-  <!-- Плитки плотнее (поле 6 вместо 10) и панель кадра уже: при открытой панели в строке на колонку больше.
-       Здесь, а не в Controls: словарь компонентов подключён последним и просматривается первым, а он сам подключает Shape.xaml
-       с классическими значениями — объявленные ниже подключений ключи их перекрывают. -->
-  <sys:Double x:Key="ThumbMinWidth">215</sys:Double>
-  <sys:Double x:Key="SidePanelWidth">340</sys:Double>
-  <sys:Double x:Key="ThumbHeaderIndent">6</sys:Double>
+  <!-- Размеры, отличающиеся от классических (ширина плитки и панели кадра), — в Theme/New/Tokens.xaml. -->
   <!-- Кнопка-карточка полосы: растягивает карточку на всю ячейку (FlatButton ставит содержимое по центру) -->
   <Style x:Key="StripButton" TargetType="Button">
     <Setter Property="Cursor" Value="Hand"/>
