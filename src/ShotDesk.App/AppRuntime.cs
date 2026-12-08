@@ -507,7 +507,7 @@ public sealed class AppRuntime : IDisposable
     void OnTick()
     {
         var now = _clock.Now;
-        ThemeManager.Update(_s, now);
+        ThemeManager.Update(_s, now, _vm.ThemePreview);
         _vm.Tick(now);
         if (DateTime.UtcNow >= _nextMaintenance) { _nextMaintenance = DateTime.UtcNow.AddMinutes(30); RunMaintenance(); }
         if (now.Second % 5 == 0) foreach (var p in _panels.ToList()) p.Refresh(now);

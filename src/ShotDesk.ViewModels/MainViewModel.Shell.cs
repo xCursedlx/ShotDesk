@@ -119,6 +119,10 @@ public sealed partial class MainViewModel
         // «Отменить»: та же страница со свежими значениями, без вопроса о несохранённом
         vm.RevertAction = () => { if (!ReferenceEquals(_page, vm)) return; _pageKeepOnScrim = false; ShowSettings(vm.Section); };
         vm.Saved += NotifySettingsApplied;
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(SettingsVM.ThemeMode) or nameof(SettingsVM.ThemeScheme)) ThemePreviewChanged?.Invoke();
+        };
         vm.HudPlaceAction = v => HudPlaceRequested?.Invoke(v);
         vm.CopyReportAction = () => CopyReportRequested?.Invoke();
         vm.BackupNowAction = () => BackupNowRequested?.Invoke() ?? "";

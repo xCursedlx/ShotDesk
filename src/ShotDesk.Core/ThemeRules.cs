@@ -9,7 +9,10 @@ public enum ThemeScheme { Light, Dark }
 public static class ThemeRules
 {
     /// <summary>Нужна ли тёмная (ночная) тема в данный момент. Время МСК, границы смены из настроек.</summary>
-    public static bool IsNight(Settings s, DateTime nowMsk) => s.ThemeMode switch
+    public static bool IsNight(Settings s, DateTime nowMsk) => IsNight(s.ThemeMode, s, nowMsk);
+
+    /// <summary>То же для оттенка, выбранного в настройках, но ещё не сохранённого.</summary>
+    public static bool IsNight(ThemeMode mode, Settings s, DateTime nowMsk) => mode switch
     {
         ThemeMode.Day => false,
         ThemeMode.Night => true,

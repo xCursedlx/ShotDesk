@@ -180,6 +180,7 @@
               <Button Content="Обновить список" Command="{Binding RefreshCommand}" Click="More_Click" Style="{StaticResource MenuButton}" ToolTip="F5"/>
               <Button Content="Проверить обновления" Command="{Binding CheckUpdatesCommand}" Click="More_Click" Style="{StaticResource MenuButton}"
                       ToolTip="Искать новую версию по источнику из настроек"/>
+              <Separator Style="{StaticResource MenuSeparator}"/>
               <Button Content="{Binding NewWeekButtonText}" Command="{Binding NewWeekCommand}" Click="More_Click" Style="{StaticResource MenuButton}"
                       ToolTip="Все следующие скриншоты пойдут в следующую неделю. Если она уже включена, кнопка возвращает текущую (Ctrl+N)."/>
             </StackPanel>

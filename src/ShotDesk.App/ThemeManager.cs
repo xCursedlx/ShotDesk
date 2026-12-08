@@ -70,8 +70,13 @@ public static partial class ThemeManager
     /// <summary>Выбрана тёмная схема оформления (а не светлая).</summary>
     public static bool IsDark => _dark == true;
 
-    /// <summary>Вызывается при старте, после смены настроек и каждую секунду из часов: перекрашивает, только если тема изменилась.</summary>
-    public static void Update(Settings s, DateTime nowMsk) => Apply(ThemeRules.IsNight(s, nowMsk), s.ThemeScheme == ThemeScheme.Dark);
+    /// <summary>Вызывается при старте, после смены настроек и каждую секунду из часов: перекрашивает, только если тема изменилась.
+    /// <paramref name="preview"/> — выбор на открытой странице настроек: он виден сразу, ещё до сохранения.</summary>
+    public static void Update(Settings s, DateTime nowMsk, (ShotDesk.Core.ThemeMode Mode, ThemeScheme Scheme)? preview = null)
+    {
+        var (mode, scheme) = preview ?? (s.ThemeMode, s.ThemeScheme);
+        Apply(ThemeRules.IsNight(mode, s, nowMsk), scheme == ThemeScheme.Dark);
+    }
 
     public static void Apply(bool night, bool dark)
     {

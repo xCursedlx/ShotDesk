@@ -309,8 +309,18 @@ public sealed partial class MainViewModel : ObservableObject
     public object? CurrentPage
     {
         get => _page;
-        private set { if (Set(ref _page, value)) { Raise(nameof(IsPageOpen)); Raise(nameof(CurrentReview)); Raise(nameof(IsReviewOpen)); RaiseSection(); } }
+        private set
+        {
+            var old = _page;
+            if (!Set(ref _page, value)) return;
+            Raise(nameof(IsPageOpen)); Raise(nameof(CurrentReview)); Raise(nameof(IsReviewOpen)); RaiseSection();
+            if (old is SettingsVM || value is SettingsVM) ThemePreviewChanged?.Invoke();   // ушли из настроек — вернуть сохранённую тему
+        }
     }
+    /// <summary>Тема, выбранная на открытой странице настроек (null — настройки закрыты, действует сохранённая).</summary>
+    public (ThemeMode Mode, ThemeScheme Scheme)? ThemePreview
+        => (_page as SettingsVM ?? _returnTo as SettingsVM) is { } v ? (v.ThemeMode, v.ThemeScheme) : null;
+    public event Action? ThemePreviewChanged;
     public bool IsPageOpen => _page != null;
     /// <summary>Разбор «На проверку», открытый страницей (null — открыта другая страница или никакой).</summary>
     public ReviewVM? CurrentReview => _page as ReviewVM;

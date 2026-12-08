@@ -225,6 +225,7 @@ public partial class App : Application
         vm.CheckCameraRequested = secs => _runtime.CheckCameraNow(secs);
         vm.HudPlaceRequested += svm => _runtime.BeginHudPlacement(svm);
         vm.TestCardRequested = key => _runtime.ShowTestCard(key);
+        vm.ThemePreviewChanged += () => ThemeManager.Update(settings, _clock.Now, vm.ThemePreview);
         vm.SettingsApplied += r =>
         {
             Motion.Configure(settings.AnimationsEnabled, Motion.Scale(settings.AnimationSpeed));
