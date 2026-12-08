@@ -188,7 +188,7 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
               <StackPanel Grid.Row="2">
-              <TextBlock Text="Мероприятия, благодарности, доп. услуги (сумма баллов)" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,8,0,6"/>
+              <TextBlock Text="Дополнительные баллы от руководства, РП-приёмы (сумма)" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,8,0,6"/>
               <TextBox MaxLength="5" HorizontalContentAlignment="Right" Text="{Binding ManualSum, Converter={StaticResource IntOrZero}, UpdateSourceTrigger=PropertyChanged}" LostFocus="NumBox_LostFocus"/>
               <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,14,0,10"/>
               <DockPanel>

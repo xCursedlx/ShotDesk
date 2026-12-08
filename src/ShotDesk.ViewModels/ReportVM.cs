@@ -154,12 +154,14 @@ public sealed class ReportVM : ObservableObject
     {
         bool had = p.Name is PointTable.HadMedium or PointTable.HadSenior;
         bool psed = p.Name is PointTable.PsedMedium or PointTable.PsedSenior;
+        bool di = p.Name is PointTable.DiMedium or PointTable.DiSenior;
         bool std = p.Name is PointTable.Medium or PointTable.Senior;
         return s.Department switch
         {
-            Department.HAD => !std && !psed,
-            Department.PSED => !std && !had,
-            _ => !had && !psed,
+            Department.HAD => !std && !psed && !di,
+            Department.PSED => !std && !had && !di,
+            Department.DI => !std && !had && !psed,
+            _ => !had && !psed && !di,
         };
     }
 

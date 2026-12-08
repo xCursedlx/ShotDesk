@@ -67,7 +67,7 @@ public class BriefingRolesTests : IDisposable
         File.WriteAllText(path, System.Text.Json.JsonSerializer.Serialize(old, JsonDefaults.Options));
 
         var s = Settings.LoadOrCreate(path);
-        Assert.Equal(2, s.CountersVersion);
+        Assert.Equal(3, s.CountersVersion);
         Assert.Equal(20, s.PointProfiles.First(p => p.Name == PointTable.Senior).ValueOf(PointKeys.Briefing));
         int Price(string profile, string id) => s.PointProfiles.First(p => p.Name == profile).Counters.Single(c => c.Id == id).Points;
         Assert.Equal(20, Price(PointTable.HadSenior, PointTable.Had.BriefCo));

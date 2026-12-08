@@ -132,6 +132,8 @@ public sealed class PointsEditVM : ObservableObject
         Profiles.Clear();
         var defaults = PointTable.Defaults();
         if (_s.Department == Department.HAD) defaults.AddRange(PointTable.HadDefaults());
+        if (_s.Department == Department.PSED) defaults.AddRange(PointTable.PsedDefaults());
+        if (_s.Department == Department.DI) defaults.AddRange(PointTable.DiDefaults());
         foreach (var p in defaults) Profiles.Add(new PointProfileVM(p, _s));
         ActiveName = Profiles.Any(p => p.Name == wasActive) ? wasActive : PointTable.Medium;
         Selected = Profiles.FirstOrDefault(p => p.Name == ActiveName) ?? Profiles.FirstOrDefault();

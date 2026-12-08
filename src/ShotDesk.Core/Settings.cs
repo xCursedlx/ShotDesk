@@ -279,7 +279,7 @@ public sealed class Settings
     public int PointsVersion { get; set; } = 2;
 
     /// <summary>Версия ручных строк. Если в файле её нет, в сохранённые профили добавляются новые строки проверок.</summary>
-    public int CountersVersion { get; set; } = 2;
+    public int CountersVersion { get; set; } = 3;
 
     /// <summary>Версия правил смен. Если в файле её нет, прежняя граница дня 8:00 заменяется на 12:00.</summary>
     public int ShiftsVersion { get; set; } = 1;
@@ -369,6 +369,7 @@ public sealed class Settings
             var counters = doc.RootElement.TryGetProperty("CountersVersion", out var cv) && cv.TryGetInt32(out var n) ? n : 0;
             if (counters < 1) s.AddReportCheckCounters();
             if (counters < 2) s.AddBriefingRoles();
+            if (counters < 3) s.AddPointSystemRows();
         }
         s.EnsureDepartmentProfiles();
         // строка «участие» у HAD была только в пробной сборке: участия в брифинге у HAD нет
@@ -441,6 +442,7 @@ public sealed class Settings
         {
             Department.HAD => PointTable.HadDefaults(),
             Department.PSED => PointTable.PsedDefaults(),
+            Department.DI => PointTable.DiDefaults(),
             _ => null,
         };
         if (defaults == null) return;
@@ -590,6 +592,31 @@ public sealed class Settings
             }
         }
         if (changed) { JustMigrated = true; DataRecovery.AddNote("Брифинг: у старшего состава участие и соучастие дают по 20 баллов. Цены можно изменить в «Настройки → Действия и баллы»."); }
+    }
+
+    /// <summary>Один раз дополняет стандартные профили строками из общей системы баллов (поставка, мероприятия, отработки,
+    /// заявки, выезд на банк) и ставит HAD цену проверки еженедельного отчёта 20, если стояла прежняя 15. Свои цены не трогаются.</summary>
+    public void AddPointSystemRows()
+    {
+        CountersVersion = 3;
+        if (PointProfiles == null) return;
+        var fresh = PointTable.Defaults().Concat(PointTable.HadDefaults()).Concat(PointTable.PsedDefaults()).ToList();
+        string[] added = { "otr", "apps", "bank", "supply", "event" };
+        var changed = false;
+        foreach (var have in PointProfiles)
+        {
+            var std = fresh.FirstOrDefault(p => p.Name == have.Name);
+            if (std == null) continue;
+            if (have.Name is PointTable.HadMedium or PointTable.HadSenior
+                && have.Counters.FirstOrDefault(c => c.Id == "weekly") is { Points: 15 } weekly) { weekly.Points = 20; changed = true; }
+            foreach (var c in std.Counters.Where(c => added.Contains(c.Id)))
+            {
+                if (have.Counters.Any(x => x.Id == c.Id || string.Equals(x.Title, c.Title, StringComparison.OrdinalIgnoreCase))) continue;
+                have.Counters.Add(new PointCounter { Id = c.Id, Title = c.Title, Points = c.Points });
+                changed = true;
+            }
+        }
+        if (changed) { JustMigrated = true; DataRecovery.AddNote("Баллы сверены с общей системой: добавлены недостающие строки отчёта. Цены можно изменить в «Настройки → Действия и баллы»."); }
     }
 
     /// <summary>Неверная зона распознавания (за пределами кадра, пустая) заменяется зоной по умолчанию.</summary>

@@ -42,7 +42,7 @@ public static class PointKeys
         shift == null ? $"act:{k.Id}:{p}" : $"act:{k.Id}:{p}:{shift}";
     public static string Duty(Place p, Shift shift) => $"duty:{p}:{shift}";
     public const string Briefing = "briefing";
-    /// <summary>Сумма баллов, вводимая вручную (мероприятия, благодарности, доп. услуги).</summary>
+    /// <summary>Сумма баллов, вводимая вручную: то, что назначает руководство (РП-приёмы, доп. баллы).</summary>
     public const string Manual = "manual";
 }
 
@@ -56,6 +56,56 @@ public static class PointTable
     public const string HadSenior = "HAD · старший состав";
     public const string PsedMedium = "PSED · средний состав";
     public const string PsedSenior = "PSED · старший состав";
+    public const string DiMedium = "DI · средний состав";
+    public const string DiSenior = "DI · старший состав";
+
+    /// <summary>Строки из общей системы баллов: поставка и мероприятия у всех, проверка отработки у старшего состава.</summary>
+    static IEnumerable<PointCounter> CommonRows(bool senior)
+    {
+        if (senior) yield return new() { Id = "otr", Title = "Проверка отработки", Points = 15 };
+        yield return new() { Id = "supply", Title = "Поставка", Points = 67 };
+        yield return new() { Id = "event", Title = "Мероприятие / благодарность", Points = 69 };
+    }
+
+    static PointCounter ApplicationsRow() => new() { Id = "apps", Title = "Квалификации, заявки в отдел и на должность", Points = 20 };
+
+    /// <summary>
+    /// Профили DI: действия и дежурства по общим ценам, гос. волна о наборе 40, свои строки отдела.
+    /// У старшего состава ещё кадровый аудит, проверки отчётов, отработки и заявки.
+    /// </summary>
+    public static List<PointProfile> DiDefaults()
+    {
+        var baseProfiles = Defaults();
+        PointProfile Make(string name, PointProfile src, bool senior)
+        {
+            var p = src.Copy();
+            p.Name = name;
+            foreach (var pl in Enum.GetValues<Place>()) p.Values[PointKeys.Action(ActionKind.GovWave, pl, null)] = 40;
+            p.Counters = new()
+            {
+                new() { Id = "accept-ok", Title = "Собеседование успешное", Points = 20 },
+                new() { Id = "accept-fail", Title = "Собеседование неуспешное", Points = 10 },
+                new() { Id = "instr", Title = "Проведение инструктажа", Points = 35 },
+                new() { Id = "exam", Title = "Принятие экзамена", Points = 20 },
+                new() { Id = "di-apply", Title = "Проверка заявления на трудоустройство", Points = 15 },
+                new() { Id = "promo", Title = "Проверка одного отчёта на повышение", Points = 15 },
+            };
+            if (senior)
+            {
+                p.Counters.Add(new() { Id = "audit", Title = "Заполнение кадрового аудита", Points = 10 });
+                p.Counters.Add(new() { Id = "weekly", Title = "Проверка одного еженедельного отчёта", Points = 20 });
+                p.Counters.Add(new() { Id = "dutyrep", Title = DutyReportTitle, Points = 15 });
+                p.Counters.Add(ApplicationsRow());
+            }
+            p.Counters.AddRange(CommonRows(senior));
+            return p;
+        }
+        return new()
+        {
+            Make(DiMedium, baseProfiles.First(p => p.Name == Medium), false),
+            Make(DiSenior, baseProfiles.First(p => p.Name == Senior), true),
+        };
+    }
     const string DutyReportTitle = "Проверка отчёта о дежурстве";
 
     /// <summary>Ручные строки PSED: проверки гос. структур (участие и проведение) и реестр психбольных.</summary>
@@ -102,13 +152,14 @@ public static class PointTable
                 new() { Id = Had.BriefCo, Title = "Брифинг: соучастие в проведении", Points = senior ? 20 : 15 },
                 new() { Id = Had.Calls, Title = "Обзвон (заявки в отдел и на должность)", Points = 20 },
                 new() { Id = "promo", Title = "Проверка одного отчёта на повышение", Points = 15 },
-                new() { Id = "weekly", Title = "Проверка одного еженедельного отчёта", Points = 15 },
+                new() { Id = "weekly", Title = "Проверка одного еженедельного отчёта", Points = 20 },
                 new() { Id = "dutyrep", Title = DutyReportTitle, Points = 15 },
                 new() { Id = Had.PenaltyCheck, Title = "Проверка взыскания", Points = 15 },
                 new() { Id = Had.AbsenceCheck, Title = "Проверка отчёта о прогулах", Points = 15 },
                 new() { Id = "audit", Title = "Заполнение кадрового аудита", Points = 10 },
             };
             p.Counters.AddRange(psych);
+            p.Counters.AddRange(CommonRows(senior));
             return p;
         }
         return new()
@@ -142,6 +193,8 @@ public static class PointTable
             }
             counters.Add(new() { Id = Psed.Gov, Title = "Участие в проверке гос. структур", Points = 40 });
             counters.Add(new() { Id = Psed.Psych, Title = "Внесение пациента в реестр псих. больных", Points = 10 });
+            counters.Add(new() { Id = "bank", Title = "Выезд на банк", Points = 30 });
+            counters.AddRange(CommonRows(senior));
             p.Counters = counters;
             return p;
         }
@@ -156,10 +209,15 @@ public static class PointTable
     public static PointProfile? ForDepartment(Settings s)
     {
         var active = Active(s);
-        if (s.Department is not (Department.HAD or Department.PSED) || active == null) return active;
-        if (active.Name is not (Medium or Senior or HadMedium or HadSenior or PsedMedium or PsedSenior)) return active;
+        if (s.Department is not (Department.HAD or Department.PSED or Department.DI) || active == null) return active;
+        if (active.Name is not (Medium or Senior or HadMedium or HadSenior or PsedMedium or PsedSenior or DiMedium or DiSenior)) return active;
         bool senior = s.Rank >= s.SeniorRank;
-        var name = s.Department == Department.HAD ? (senior ? HadSenior : HadMedium) : (senior ? PsedSenior : PsedMedium);
+        var name = s.Department switch
+        {
+            Department.HAD => senior ? HadSenior : HadMedium,
+            Department.PSED => senior ? PsedSenior : PsedMedium,
+            _ => senior ? DiSenior : DiMedium,
+        };
         return s.PointProfiles.FirstOrDefault(p => p.Name == name) ?? active;
     }
 
@@ -256,9 +314,11 @@ public static class PointTable
                     new() { Id = "promo", Title = "Проверка одного отчёта на повышение", Points = 15 },
                     new() { Id = "weekly", Title = "Проверка одного еженедельного отчёта", Points = 20 },
                     new() { Id = "dutyrep", Title = DutyReportTitle, Points = 15 },
+                    ApplicationsRow(),
                     new() { Id = "psych", Title = "Внесение пациента в реестр псих. больных", Points = 10 },
                 }
                 : new() { new() { Id = "psych", Title = "Внесение пациента в реестр псих. больных", Points = 10 } };
+            p.Counters.AddRange(CommonRows(senior));
             return p;
         }
         return new() { Make(Medium, false), Make(Senior, true) };
@@ -316,7 +376,7 @@ public sealed class WeekReport
             if (l.Section != section) { section = l.Section; sb.AppendLine(section + ":"); }
             sb.AppendLine($"  {l.Title}: {l.CountText} × {l.Each} = {l.Sum}");
         }
-        if (ManualSum != 0) { sb.AppendLine("Прочее:"); sb.AppendLine($"  Мероприятия, благодарности, доп. услуги: {ManualSum}"); }
+        if (ManualSum != 0) { sb.AppendLine("Прочее:"); sb.AppendLine($"  Дополнительные баллы: {ManualSum}"); }
         if (Checklist.Count > 0)
         {
             sb.AppendLine($"Норма отдела {DepartmentCode}:");

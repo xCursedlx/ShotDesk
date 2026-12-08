@@ -11,7 +11,7 @@ public class ReportCheckCountersTests
     public void Defaults_have_report_check_rows()
     {
         var had = PointTable.HadDefaults().Single(p => p.Name == PointTable.HadSenior);
-        Assert.Equal(15, Row(had, "weekly").Points);
+        Assert.Equal(20, Row(had, "weekly").Points);
         Assert.Equal(15, Row(had, "dutyrep").Points);
         Assert.Equal(15, Row(had, PointTable.Had.PenaltyCheck).Points);
         Assert.Equal(15, Row(had, PointTable.Had.AbsenceCheck).Points);
@@ -34,7 +34,7 @@ public class ReportCheckCountersTests
         s.AddReportCheckCounters();
         s.AddReportCheckCounters();
 
-        Assert.Equal(15, Row(had, "weekly").Points);
+        Assert.Equal(20, Row(had, "weekly").Points);
         Assert.Single(had.Counters, c => c.Id == "dutyrep");
         Assert.Single(had.Counters, c => c.Id == PointTable.Had.AbsenceCheck);
         Assert.Equal(25, Row(pm, "weekly").Points);
