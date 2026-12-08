@@ -278,6 +278,9 @@ public sealed class Settings
     /// <summary>Версия тарифа баллов и границ смен. Если в файле её нет, старые стандартные цены заменяются новыми.</summary>
     public int PointsVersion { get; set; } = 2;
 
+    /// <summary>Версия ручных строк. Если в файле её нет, в сохранённые профили добавляются новые строки проверок.</summary>
+    public int CountersVersion { get; set; } = 1;
+
     /// <summary>Версия правил смен. Если в файле её нет, прежняя граница дня 8:00 заменяется на 12:00.</summary>
     public int ShiftsVersion { get; set; } = 1;
 
@@ -361,6 +364,8 @@ public sealed class Settings
         }
         if (doc.RootElement.ValueKind == JsonValueKind.Object && !doc.RootElement.TryGetProperty("ActionsVersion", out _))
             s.AddCertificatesIfMissing();
+        if (doc.RootElement.ValueKind == JsonValueKind.Object && !doc.RootElement.TryGetProperty("CountersVersion", out _))
+            s.AddReportCheckCounters();
         s.EnsureDepartmentProfiles();
         if (s.BriefingFolder == LegacyBriefingFolder) s.BriefingFolder = "Брифинги";
         if (s.BriefingLabel == "Бриффинг") s.BriefingLabel = "Брифинг";
@@ -530,6 +535,32 @@ public sealed class Settings
         if (replaced.Count > 0) text += $" Профили заменены на новые: {string.Join(", ", replaced)}.";
         if (kept.Count > 0) text += $" Профили, которые вы меняли, не тронуты: {string.Join(", ", kept)}. Применить стандартные цены можно в «Настройки → Действия и баллы → Сбросить к стандартным ценам».";
         DataRecovery.AddNote(text);
+    }
+
+    /// <summary>Один раз добавляет в сохранённые профили строки проверок из еженедельных отчётов. Цена проверки еженедельного
+    /// отчёта поднимается, только если стояла прежняя стандартная (10); свои цены и строки не трогаются.</summary>
+    public void AddReportCheckCounters()
+    {
+        CountersVersion = 1;
+        if (PointProfiles == null) return;
+        var fresh = PointTable.Defaults().Concat(PointTable.HadDefaults()).ToList();
+        string[] added = { "dutyrep", PointTable.Had.PenaltyCheck, PointTable.Had.AbsenceCheck };
+        var changed = false;
+        foreach (var have in PointProfiles)
+        {
+            var std = fresh.FirstOrDefault(p => p.Name == have.Name);
+            if (std == null) continue;
+            var weekly = have.Counters.FirstOrDefault(c => c.Id == "weekly");
+            if (weekly is { Points: 10 } && std.Counters.FirstOrDefault(c => c.Id == "weekly") is { } w && w.Points != 10) { weekly.Points = w.Points; changed = true; }
+            var at = weekly == null ? have.Counters.Count : have.Counters.IndexOf(weekly) + 1;
+            foreach (var c in std.Counters.Where(c => added.Contains(c.Id)))
+            {
+                if (have.Counters.Any(x => x.Id == c.Id || string.Equals(x.Title, c.Title, StringComparison.OrdinalIgnoreCase))) continue;
+                have.Counters.Insert(at++, new PointCounter { Id = c.Id, Title = c.Title, Points = c.Points });
+                changed = true;
+            }
+        }
+        if (changed) { JustMigrated = true; DataRecovery.AddNote("В отчёт добавлены строки проверок (дежурства, взыскания, прогулы) и обновлена цена проверки еженедельного отчёта. Цены можно изменить в «Настройки → Действия и баллы»."); }
     }
 
     /// <summary>Неверная зона распознавания (за пределами кадра, пустая) заменяется зоной по умолчанию.</summary>

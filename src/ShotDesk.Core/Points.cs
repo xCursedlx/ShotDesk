@@ -56,6 +56,7 @@ public static class PointTable
     public const string HadSenior = "HAD · старший состав";
     public const string PsedMedium = "PSED · средний состав";
     public const string PsedSenior = "PSED · старший состав";
+    const string DutyReportTitle = "Проверка отчёта о дежурстве";
 
     /// <summary>Ручные строки PSED: проверки гос. структур (участие и проведение) и реестр психбольных.</summary>
     public static class Psed
@@ -69,7 +70,8 @@ public static class PointTable
     public static class Had
     {
         public const string Radio = "had-radio", Absence = "had-absence", Items = "had-items", Penalty = "had-penalty",
-            BriefOrg = "had-brief-org", BriefCo = "had-brief-co", Calls = "had-calls";
+            BriefOrg = "had-brief-org", BriefCo = "had-brief-co", Calls = "had-calls",
+            PenaltyCheck = "had-penalty-check", AbsenceCheck = "had-absence-check";
         /// <summary>Строки, которые входят в «работу отдела» (350 из 500 баллов).</summary>
         public static readonly string[] DeptWork = { Radio, Absence, Items, Penalty, BriefOrg, BriefCo };
         /// <summary>Строки, которые считаются только по событиям и брифингам: вручную их вводить нельзя.</summary>
@@ -98,7 +100,10 @@ public static class PointTable
                 new() { Id = Had.BriefCo, Title = "Брифинг: соучастие в проведении", Points = 15 },
                 new() { Id = Had.Calls, Title = "Обзвон (заявки в отдел и на должность)", Points = 20 },
                 new() { Id = "promo", Title = "Проверка одного отчёта на повышение", Points = 15 },
-                new() { Id = "weekly", Title = "Проверка одного еженедельного отчёта", Points = 10 },
+                new() { Id = "weekly", Title = "Проверка одного еженедельного отчёта", Points = 15 },
+                new() { Id = "dutyrep", Title = DutyReportTitle, Points = 15 },
+                new() { Id = Had.PenaltyCheck, Title = "Проверка взыскания", Points = 15 },
+                new() { Id = Had.AbsenceCheck, Title = "Проверка отчёта о прогулах", Points = 15 },
                 new() { Id = "audit", Title = "Заполнение кадрового аудита", Points = 10 },
             };
             p.Counters.AddRange(psych);
@@ -248,7 +253,8 @@ public static class PointTable
                 {
                     new() { Id = "audit", Title = "Заполнение кадрового аудита", Points = 10 },
                     new() { Id = "promo", Title = "Проверка одного отчёта на повышение", Points = 15 },
-                    new() { Id = "weekly", Title = "Проверка одного еженедельного отчёта", Points = 10 },
+                    new() { Id = "weekly", Title = "Проверка одного еженедельного отчёта", Points = 20 },
+                    new() { Id = "dutyrep", Title = DutyReportTitle, Points = 15 },
                     new() { Id = "psych", Title = "Внесение пациента в реестр псих. больных", Points = 10 },
                 }
                 : new() { new() { Id = "psych", Title = "Внесение пациента в реестр псих. больных", Points = 10 } };

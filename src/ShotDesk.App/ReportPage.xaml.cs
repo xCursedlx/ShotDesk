@@ -17,10 +17,6 @@ public partial class ReportPage : UserControl
         // страница показана: Esc работает сразу, фокус уходит со списка главного окна
         IsVisibleChanged += (_, e) => { if (e.NewValue is true) Dispatcher.BeginInvoke(new Action(() => Focus()), System.Windows.Threading.DispatcherPriority.Input); };
         PillText.Clip = _clip;
-        // список счётчиков занимает ровно столько, сколько осталось в колонке: «Мероприятия…» и сумма всегда на виду
-        LeftCol.SizeChanged += (_, _) => FitCounters();
-        SummaryCard.SizeChanged += (_, _) => FitCounters();
-        ManualFoot.SizeChanged += (_, _) => FitCounters();
         ProfileList.SelectionChanged += (_, _) => PlacePill(true);
         ProfileList.SizeChanged += (_, _) => PlacePill(false);
         Loaded += (_, _) =>
@@ -66,15 +62,6 @@ public partial class ReportPage : UserControl
             sc.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(old / fraction, 1, TimeSpan.FromMilliseconds(380 * main.AnimationScale))
                 { EasingFunction = Out, FillBehavior = FillBehavior.HoldEnd });
         }
-    }
-
-    void FitCounters()
-    {
-        if (LeftCol.ActualHeight <= 0 || ManualFoot.ActualHeight <= 0) return;
-        double room = LeftCol.ActualHeight - SummaryCard.ActualHeight - 14   // зазор между карточками
-                      - 32                                                    // поля карточки
-                      - ManualHead.ActualHeight - ManualHead.Margin.Bottom - ManualFoot.ActualHeight - 6;
-        CounterScroll.MaxHeight = Math.Max(70, room);
     }
 
     bool _pillPlaced;

@@ -8,6 +8,14 @@ namespace ShotDesk.Core.Tests;
 public class SectionPagesTests : IDisposable
 {
     static string App(string name) => File.ReadAllText(Path.Combine(ThemeSource.AppDir(), name));
+
+    [Fact]
+    public void Report_left_column_scrolls_as_a_whole()
+    {
+        var xaml = App("ReportPage.xaml");
+        Assert.DoesNotContain("CounterScroll", xaml);              // вложенной прокрутки списка счётчиков нет
+        Assert.DoesNotContain("FitCounters", App("ReportPage.xaml.cs"));
+    }
     readonly string _root = Path.Combine(Path.GetTempPath(), "shotdesk_sec_" + Guid.NewGuid().ToString("N"));
     readonly Settings _s;
     readonly ScheduleStore _store;

@@ -59,11 +59,14 @@
 
     <Grid Grid.Row="1">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="320"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="332"/><ColumnDefinition Width="2"/><ColumnDefinition Width="*"/>
       </Grid.ColumnDefinitions>
 
       <!-- Слева: итог, дни, ручной ввод -->
-      <Grid x:Name="LeftCol">
+      <!-- Колонка прокручивается целиком: вложенный список счётчиков в невысоком окне сжимался до одной строки.
+           Место под полосу прокрутки занято всегда, поэтому карточки не сдвигаются. -->
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <Grid Margin="0,0,12,0">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
           <Border x:Name="SummaryCard" Grid.Row="0" Style="{StaticResource Card}" Padding="20,18">
             <StackPanel>
@@ -161,10 +164,8 @@
           <Border Grid.Row="1" Tag="Manual" Style="{StaticResource Card}" Padding="20,16" Margin="0,14,0,0" VerticalAlignment="Top">
             <Grid>
               <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-              <TextBlock x:Name="ManualHead" Text="ВВОДИТСЯ ВРУЧНУЮ" Style="{StaticResource SectionLabel}" Margin="0,0,0,4"/>
-              <!-- список счётчиков прокручивается внутри карточки; место под полосу прокрутки занято всегда, поэтому ничего не сдвигается -->
-              <ScrollViewer x:Name="CounterScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="260">
-              <ItemsControl ItemsSource="{Binding Counters}" Margin="0,0,12,0">
+              <TextBlock Text="ВВОДИТСЯ ВРУЧНУЮ" Style="{StaticResource SectionLabel}" Margin="0,0,0,4"/>
+              <ItemsControl Grid.Row="1" ItemsSource="{Binding Counters}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
                     <Grid Tag="ManualRow" Margin="0,0,0,12">
@@ -185,8 +186,7 @@
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-              </ScrollViewer>
-              <StackPanel x:Name="ManualFoot" Grid.Row="2">
+              <StackPanel Grid.Row="2">
               <TextBlock Text="Мероприятия, благодарности, доп. услуги (сумма баллов)" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,8,0,6"/>
               <TextBox MaxLength="5" HorizontalContentAlignment="Right" Text="{Binding ManualSum, Converter={StaticResource IntOrZero}, UpdateSourceTrigger=PropertyChanged}" LostFocus="NumBox_LostFocus"/>
               <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,14,0,10"/>
@@ -198,6 +198,7 @@
             </Grid>
           </Border>
       </Grid>
+      </ScrollViewer>
 
       <!-- Справа: что насчитано -->
       <Border Grid.Column="2" Style="{StaticResource Card}" Padding="24,20,24,18">

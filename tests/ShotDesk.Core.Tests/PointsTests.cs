@@ -46,9 +46,10 @@ public class PointsTests : IDisposable
         Assert.Equal(50, senior.ValueOf(PointKeys.Duty(Place.Paleto, Shift.Night)));
         Assert.Contains(senior.Counters, c => c.Title.Contains("кадрового аудита") && c.Points == 10);
         Assert.Contains(senior.Counters, c => c.Title.Contains("повышение") && c.Points == 15);
-        Assert.Contains(senior.Counters, c => c.Title.Contains("еженедельного") && c.Points == 10);
+        Assert.Contains(senior.Counters, c => c.Title.Contains("еженедельного") && c.Points == 20);
+        Assert.Contains(senior.Counters, c => c.Title.Contains("о дежурстве") && c.Points == 15);
         Assert.Contains(senior.Counters, c => c.Id == "psych" && c.Points == 10);
-        Assert.Equal(4, senior.Counters.Count);
+        Assert.Equal(5, senior.Counters.Count);
     }
 
     [Fact]
