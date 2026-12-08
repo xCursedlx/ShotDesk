@@ -112,7 +112,7 @@ public sealed class NewBriefingVM : ObservableObject
     readonly Briefing? _editing;
     string _date, _time;
     int _minutes = 60;
-    BriefingRole _role = BriefingRole.Organizer;
+    BriefingRole _role;
 
     public NewBriefingVM(Settings s, ScheduleStore store, AppState state, Func<DateTime> now, Briefing? editing = null)
     {
@@ -127,7 +127,10 @@ public sealed class NewBriefingVM : ObservableObject
             if (durations.All(d => d.Value != _minutes)) durations.Add(new Choice<int>($"{_minutes} мин", _minutes));
         }
         Durations = durations;
-        if (editing != null) _role = editing.Role == BriefingRole.None ? BriefingRole.Organizer : editing.Role;
+        Roles = RolesFor(s, editing);
+        var usual = s.Department == Department.HAD ? BriefingRole.Organizer : BriefingRole.Attendee;
+        _role = editing == null || editing.Role == BriefingRole.None ? usual : editing.Role;
+        if (s.Department == Department.HAD && _role == BriefingRole.Attendee) _role = BriefingRole.Participant;
         NowCommand = new RelayCommand(() => { var t = _now(); DateText = DateInput.FormatDate(t); TimeText = DateInput.FormatTime(t); });
         if (editing == null)
         {
@@ -157,24 +160,54 @@ public sealed class NewBriefingVM : ObservableObject
     public string ConfirmText => IsNew ? "Создать" : "Сохранить";
 
     public IReadOnlyList<Choice<int>> Durations { get; }
-    /// <summary>Роль на брифинге (отдел HAD): организатор или соучастник. Для других отделов не показывается.</summary>
-    public bool ShowRole => _s.Department == Department.HAD;
-    /// <summary>Переключатель из двух сегментов, как выбор профиля в отчёте: организатор (80 баллов) или соучастник (15).</summary>
-    public IReadOnlyList<Choice<BriefingRole>> Roles { get; } = new List<Choice<BriefingRole>>
+    /// <summary>Выбор роли показывается, когда есть из чего выбирать: у HAD и у старшего состава любого отдела.</summary>
+    public bool ShowRole => Roles.Count > 1;
+    /// <summary>HAD: организатор или соучастие. Другие отделы: участие, у старшего состава ещё соучастие.</summary>
+    public IReadOnlyList<Choice<BriefingRole>> Roles { get; }
+
+    static IReadOnlyList<Choice<BriefingRole>> RolesFor(Settings s, Briefing? editing)
     {
-        new("Организатор", BriefingRole.Organizer), new("Соучастник", BriefingRole.Participant),
-    };
+        var list = new List<Choice<BriefingRole>>();
+        if (s.Department == Department.HAD)
+        {
+            list.Add(new("Организатор", BriefingRole.Organizer));
+            list.Add(new("Соучастие", BriefingRole.Participant));
+            return list;
+        }
+        // брифинг, сохранённый с соучастием, не теряет его при изменении, даже если ранг с тех пор другой
+        if (s.Rank >= s.SeniorRank || editing?.Role == BriefingRole.Participant) list.Add(new("Соучастие", BriefingRole.Participant));
+        list.Add(new("Участие", BriefingRole.Attendee));
+        return list;
+    }
     public BriefingRole SelectedRole
     {
-        get => _role == BriefingRole.None ? BriefingRole.Organizer : _role;
+        get => _role;
         set
         {
             if (value == BriefingRole.None || !Set(ref _role, value)) return;
             Raise(nameof(IsOrganizer)); Raise(nameof(RoleText)); Raise(nameof(Warning)); Raise(nameof(HasWarning));
         }
     }
-    public bool IsOrganizer { get => SelectedRole == BriefingRole.Organizer; set => SelectedRole = value ? BriefingRole.Organizer : BriefingRole.Participant; }
-    public string RoleText => IsOrganizer ? "Организатор: 80 баллов" : "Соучастник (в составе HAD): 15 баллов";
+    public bool IsOrganizer { get => SelectedRole == BriefingRole.Organizer; set => SelectedRole = value ? BriefingRole.Organizer : _s.Department == Department.HAD ? BriefingRole.Participant : BriefingRole.Attendee; }
+
+    /// <summary>Подсказка под выбором: сколько баллов по действующему профилю и нужны ли кадры.</summary>
+    public string RoleText
+    {
+        get
+        {
+            var had = _s.Department == Department.HAD;
+            var profile = PointTable.ForDepartment(_s);
+            var id = SelectedRole == BriefingRole.Organizer ? PointTable.Had.BriefOrg : PointTable.Had.BriefCo;
+            // у HAD цены по ролям; если в выбранном профиле таких строк нет, берётся стандартная цена по рангу
+            var standard = PointTable.HadDefaults().First(p => p.Name == (_s.Rank >= _s.SeniorRank ? PointTable.HadSenior : PointTable.HadMedium));
+            var points = had ? (profile?.Counters.FirstOrDefault(c => c.Id == id) ?? standard.Counters.First(c => c.Id == id)).Points
+                             : profile?.ValueOf(PointKeys.Briefing) ?? 0;
+            var shots = SelectedRole == BriefingRole.Organizer ? $"{HudModel.BriefingShotsMin}–{HudModel.BriefingShotsMax} скриншотов"
+                : had && SelectedRole == BriefingRole.Participant ? "скриншоты не нужны"
+                : "кадры как на обычном брифинге";
+            return $"Баллов: {points} · {shots}";
+        }
+    }
     /// <summary>Кнопки быстрого выбора времени начала.</summary>
     public IReadOnlyList<Choice<DateTime>> QuickStarts { get; } = new List<Choice<DateTime>>();
     public ICommand SetStartCommand { get; }

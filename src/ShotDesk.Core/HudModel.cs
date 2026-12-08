@@ -88,7 +88,7 @@ public static class HudModel
             had = schedule.ClaimingHad(now);
             duty = schedule.ActiveDuty(now);
             briefs = schedule.ActiveBriefings(now).Concat(schedule.BriefingsInPrep(now))
-                .Where(b => b.Role != BriefingRole.Participant).Distinct().OrderBy(b => b.StartMsk).ToList();
+                .Where(b => !(s.Department == Department.HAD && b.Role is BriefingRole.Participant or BriefingRole.Attendee)).Distinct().OrderBy(b => b.StartMsk).ToList();
             if (s.Department == Department.PSED) psed = schedule.PsedChecksSnapshot();
 
             if (had != null) found.Add(HadLines(s, had, counter, now));
@@ -150,7 +150,9 @@ public static class HudModel
     {
         var dir = Path.Combine(s.RootFolder, b.Week, s.BriefingFolderIn(b.Week), b.Name);
         var n = counter.Count(dir, now);
+        // норма 5–7 кадров есть только у организатора брифинга HAD
+        var goal = s.Department == Department.HAD && b.Role is BriefingRole.Organizer or BriefingRole.None;
         return new HudLines(HudKind.Briefing, $"{s.BriefingLabel} {b.StartMsk:HH:mm}", "",
-            $"Кадров: {n} (нужно {BriefingShotsMin}–{BriefingShotsMax})");
+            goal ? $"Кадров: {n} (нужно {BriefingShotsMin}–{BriefingShotsMax})" : $"Кадров: {n}");
     }
 }

@@ -10,8 +10,10 @@ public sealed class PauseSpan
     public DateTime? To { get; set; }
 }
 
-/// <summary>Роль в брифинге (для HAD): организатор получает больше баллов, чем соучастник.</summary>
-public enum BriefingRole { None, Organizer, Participant }
+/// <summary>Роль в брифинге. Organizer — проводит (только HAD); Participant — соучастие в проведении (старший состав);
+/// Attendee — участие (у HAD участия нет, такая запись считается соучастием). None — роль не выбиралась (у среднего состава других отделов это участие).
+/// Имя Participant оставлено ради уже сохранённых расписаний.</summary>
+public enum BriefingRole { None, Organizer, Participant, Attendee }
 
 public sealed class Briefing
 {
@@ -209,6 +211,11 @@ public sealed class ScheduleStore
         lock (Gate) return Data.Briefings.Where(b => at >= b.StartMsk && at <= b.EndMsk).ToList();
     }
 
+    /// <summary>Брифинги с обычным приёмом кадров (от начала до конца, действия копируются в папку брифинга).
+    /// У HAD таких нет: у организатора своё окно (<see cref="BriefingsInPrep"/>), а при соучастии кадры не нужны.</summary>
+    public IReadOnlyList<Briefing> OrdinaryBriefings(DateTime at) =>
+        _s.Department == Department.HAD ? Array.Empty<Briefing>() : ActiveBriefings(at);
+
     /// <summary>
     /// Только для HAD: брифинги организатора, у которых сейчас идёт окно скриншотов: до 30 минут до начала (подготовка: таблица брони,
     /// бодикамера, планшет) и до 20 минут после начала. Кадры вне окна в папку брифинга не идут. У соучастника скриншотов нет вообще.
@@ -219,7 +226,7 @@ public sealed class ScheduleStore
         if (_s.Department != Department.HAD) return Array.Empty<Briefing>();
         var before = TimeSpan.FromMinutes(HadRules.BriefingPrepWindowMin);
         var after = TimeSpan.FromMinutes(HadRules.BriefingAfterWindowMin);
-        lock (Gate) return Data.Briefings.Where(b => b.Role != BriefingRole.Participant && at >= b.StartMsk - before && at <= b.StartMsk + after).ToList();
+        lock (Gate) return Data.Briefings.Where(b => b.Role is not (BriefingRole.Participant or BriefingRole.Attendee) && at >= b.StartMsk - before && at <= b.StartMsk + after).ToList();
     }
 
     /// <summary>

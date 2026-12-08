@@ -170,7 +170,7 @@ public sealed class MoveService
         _schedule == null ? new List<Briefing>() : BriefingsAtTime(ShotTime(filePath));
 
     IReadOnlyList<Briefing> BriefingsAtTime(DateTime t) =>
-        _s.Department == Department.HAD ? _schedule!.BriefingsInPrep(t) : _schedule!.ActiveBriefings(t);
+        _schedule!.BriefingsInPrep(t).Concat(_schedule.OrdinaryBriefings(t)).Distinct().ToList();
 
     /// <summary>Перенос кадра в папку брифинга (например, из «На проверку»): «Проверка» в имени меняется на «Брифинг».</summary>
     public MovePlan PlanToBriefing(string filePath, string briefingName)
@@ -306,10 +306,10 @@ public sealed class MoveService
     List<string> CopyToBriefings(string placedPath)
     {
         var made = new List<string>();
-        if (_schedule == null || _s.Department == Department.HAD) return made;   // HAD: действия в папку брифинга не копируются
+        if (_schedule == null) return made;
         var m = ShotMetaReader.Read(_root, placedPath, _s);
         var time = m.Time ?? FileTimeMsk(placedPath);
-        foreach (var b in _schedule.ActiveBriefings(time))
+        foreach (var b in _schedule.OrdinaryBriefings(time))
         {
             var dir = Path.Combine(_root, b.Week, _s.BriefingFolderIn(b.Week), b.Name);
             var target = Path.Combine(dir, Path.GetFileName(placedPath));

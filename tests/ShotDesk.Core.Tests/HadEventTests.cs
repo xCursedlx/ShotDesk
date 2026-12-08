@@ -338,7 +338,7 @@ public class HadEventTests : IDisposable
         Assert.True(vm.ShowRole);
         Assert.True(vm.IsOrganizer);                                 // по умолчанию организатор
         vm.IsOrganizer = false;
-        Assert.Contains("15", vm.RoleText);
+        Assert.Contains("Баллов: " + (_s.Rank >= _s.SeniorRank ? 20 : 15), vm.RoleText);
         Assert.True(vm.CanCreate);
         vm.CreateCommand.Execute(null);
         Assert.Equal(BriefingRole.Participant, st.Data.Briefings.Single().Role);

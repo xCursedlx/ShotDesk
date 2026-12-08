@@ -86,9 +86,8 @@ public sealed class ShotPipeline
                 }
             }
             var duty = _schedule?.ActiveDuty(takenMsk);
-            // HAD: в папку брифинга идут только его кадры (окно вокруг начала), действия туда не копируются; PM — как раньше.
-            var briefings = _s.Department == Department.HAD ? null
-                : _schedule?.ActiveBriefings(takenMsk).Select(b => new FolderRef(b.Week, b.Name)).ToList();
+            // Обычный брифинг: кадры идут в его папку, действия копируются. У HAD действия в папку брифинга не копируются.
+            var briefings = _schedule?.OrdinaryBriefings(takenMsk).Select(b => new FolderRef(b.Week, b.Name)).ToList();
             var preBriefings = prepNow?.Select(b => new FolderRef(b.Week, b.Name)).ToList();
             // Рация: читаем чат и ищем ответ сотрудника текущего круга. Ответ в скобках (OOC) не засчитывается и уходит «На проверку».
             // Кадры идут в папку сотрудника по порядку: пока круг не пройден, это первый в списке, затем следующий.

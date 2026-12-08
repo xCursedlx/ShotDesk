@@ -61,7 +61,7 @@ public class PsedTests
         var sp = senior.PointProfiles.First(p => p.Name == PointTable.PsedSenior);
         Assert.Equal(50, sp.ValueOf(PointKeys.Duty(Place.City, Shift.Day)));
         Assert.Equal(60, sp.Counters.First(c => c.Id == PointTable.Psed.GovLead).Points);
-        Assert.Equal(80, sp.ValueOf(PointKeys.Briefing));
+        Assert.Equal(20, sp.ValueOf(PointKeys.Briefing));
         Assert.Equal(PointTable.PsedSenior, PointTable.ForDepartment(senior)!.Name);
     }
 

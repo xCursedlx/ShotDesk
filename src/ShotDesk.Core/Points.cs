@@ -81,7 +81,7 @@ public static class PointTable
 
     /// <summary>
     /// Профили HAD: цены действий и дежурств как у PM, плюс ручные строки отдела.
-    /// Рация и взыскания — за человека, прогулы — за проверку, предметы — за сотрудника, брифинг — организатор 80 и соучастие 15.
+    /// Рация и взыскания — за человека, прогулы — за проверку, предметы — за сотрудника, брифинг — организатор 80, соучастие 15 у среднего и 20 у старшего состава.
     /// </summary>
     public static List<PointProfile> HadDefaults()
     {
@@ -91,6 +91,7 @@ public static class PointTable
             var p = src.Copy();
             p.Name = name;
             var psych = p.Counters.Where(c => c.Id == "psych").ToList();
+            var senior = name == HadSenior;
             p.Counters = new()
             {
                 new() { Id = Had.Radio, Title = "Проверка рации (сотрудников)", Points = 10 },
@@ -98,7 +99,7 @@ public static class PointTable
                 new() { Id = Had.Items, Title = "Проверка на запрещённые предметы (сотрудников)", Points = 5 },
                 new() { Id = Had.Penalty, Title = "Выдача / одобрение взыскания (человек)", Points = 10 },
                 new() { Id = Had.BriefOrg, Title = "Брифинг: организатор", Points = 80 },
-                new() { Id = Had.BriefCo, Title = "Брифинг: соучастие в проведении", Points = 15 },
+                new() { Id = Had.BriefCo, Title = "Брифинг: соучастие в проведении", Points = senior ? 20 : 15 },
                 new() { Id = Had.Calls, Title = "Обзвон (заявки в отдел и на должность)", Points = 20 },
                 new() { Id = "promo", Title = "Проверка одного отчёта на повышение", Points = 15 },
                 new() { Id = "weekly", Title = "Проверка одного еженедельного отчёта", Points = 15 },
@@ -119,7 +120,7 @@ public static class PointTable
 
     /// <summary>
     /// Профили PSED по «Калькулятору баллов PSED»: цены справок, таблеток, вакцин и ПМП те же, дежурство 40 и 50, гос. волна 20 (в любом месте),
-    /// участие в проверке гос. структур 40, реестр психбольных 10. У старшего состава ещё проведение проверки 60, проверки отчётов, заявки, брифинг 80.
+    /// участие в проверке гос. структур 40, реестр психбольных 10. У старшего состава ещё проведение проверки 60, проверки отчётов, заявки.
     /// </summary>
     public static List<PointProfile> PsedDefaults()
     {
@@ -138,7 +139,6 @@ public static class PointTable
                 counters.Add(new() { Id = "dutyrep", Title = "Проверка отчёта о дежурстве", Points = 15 });
                 counters.Add(new() { Id = "apps", Title = "Обработка заявки в отдел / на DD", Points = 20 });
                 counters.Add(new() { Id = Psed.GovLead, Title = "Проведение проверки гос. структур", Points = 60 });
-                p.Values[PointKeys.Briefing] = 80;
             }
             counters.Add(new() { Id = Psed.Gov, Title = "Участие в проверке гос. структур", Points = 40 });
             counters.Add(new() { Id = Psed.Psych, Title = "Внесение пациента в реестр псих. больных", Points = 10 });
@@ -179,7 +179,7 @@ public static class PointTable
         foreach (var sh in new[] { Shift.Day, Shift.Night })
             foreach (var p in Enum.GetValues<Place>())
                 rows.Add(new(PointKeys.Duty(p, sh), $"{s.DutyLabel} (1 час) · {ShiftName(s, sh)} · {s.PlaceNames[p]}", s.DutyLabel));
-        rows.Add(new(PointKeys.Briefing, $"{s.BriefingLabel}: отчёт / участие", s.BriefingLabel));
+        rows.Add(new(PointKeys.Briefing, $"{s.BriefingLabel}: участие / соучастие", s.BriefingLabel));
         return rows;
     }
 
@@ -231,7 +231,7 @@ public static class PointTable
     }
     /// <summary>
     /// Тариф по таблицам «Калькулятор баллов» (средний и старший состав): дежурство — 40 и 50 баллов за час независимо от места и смены,
-    /// брифинг баллов не даёт, добавлено «Внесение пациента в реестр псих. больных».
+    /// участие или соучастие в брифинге — 20 у старшего состава (у среднего баллов не даёт), добавлено «Внесение пациента в реестр псих. больных».
     /// </summary>
     public static List<PointProfile> Defaults()
     {
@@ -248,7 +248,7 @@ public static class PointTable
             foreach (var pl in Enum.GetValues<Place>())
                 foreach (var sh in new[] { Shift.Day, Shift.Night })
                     p.Values[PointKeys.Duty(pl, sh)] = senior ? 50 : 40;
-            p.Values[PointKeys.Briefing] = 0;
+            p.Values[PointKeys.Briefing] = senior ? 20 : 0;
             p.Counters = senior
                 ? new()
                 {
@@ -414,7 +414,7 @@ public static class WeekReportBuilder
         if (!had && br > 0 && profile.ValueOf(PointKeys.Briefing) > 0)
         {
             var each = profile.ValueOf(PointKeys.Briefing);
-            report.Lines.Add(new ReportLine(s.BriefingLabel, $"{s.BriefingLabel}: отчёт / участие", br.ToString(CultureInfo.InvariantCulture), each, br * each, Key: PointKeys.Briefing));
+            report.Lines.Add(new ReportLine(s.BriefingLabel, $"{s.BriefingLabel}: участие / соучастие", br.ToString(CultureInfo.InvariantCulture), each, br * each, Key: PointKeys.Briefing));
         }
 
         // Вводимое вручную; строки HAD пополняются сами по событиям и брифингам (ручной ввод к ним добавляется)
@@ -463,7 +463,7 @@ public static class WeekReportBuilder
             PointTable.Had.Absence => Units(HadKind.Absence),
             PointTable.Had.Items => Units(HadKind.Items),
             PointTable.Had.BriefOrg => Briefs(BriefingRole.Organizer),
-            PointTable.Had.BriefCo => Briefs(BriefingRole.Participant),
+            PointTable.Had.BriefCo => Briefs(BriefingRole.Participant) + Briefs(BriefingRole.Attendee),
             _ => 0,
         };
     }

@@ -279,7 +279,7 @@ public sealed class Settings
     public int PointsVersion { get; set; } = 2;
 
     /// <summary>Версия ручных строк. Если в файле её нет, в сохранённые профили добавляются новые строки проверок.</summary>
-    public int CountersVersion { get; set; } = 1;
+    public int CountersVersion { get; set; } = 2;
 
     /// <summary>Версия правил смен. Если в файле её нет, прежняя граница дня 8:00 заменяется на 12:00.</summary>
     public int ShiftsVersion { get; set; } = 1;
@@ -364,9 +364,16 @@ public sealed class Settings
         }
         if (doc.RootElement.ValueKind == JsonValueKind.Object && !doc.RootElement.TryGetProperty("ActionsVersion", out _))
             s.AddCertificatesIfMissing();
-        if (doc.RootElement.ValueKind == JsonValueKind.Object && !doc.RootElement.TryGetProperty("CountersVersion", out _))
-            s.AddReportCheckCounters();
+        if (doc.RootElement.ValueKind == JsonValueKind.Object)
+        {
+            var counters = doc.RootElement.TryGetProperty("CountersVersion", out var cv) && cv.TryGetInt32(out var n) ? n : 0;
+            if (counters < 1) s.AddReportCheckCounters();
+            if (counters < 2) s.AddBriefingRoles();
+        }
         s.EnsureDepartmentProfiles();
+        // строка «участие» у HAD была только в пробной сборке: участия в брифинге у HAD нет
+        foreach (var profile in s.PointProfiles ?? new())
+            if (profile.Counters.RemoveAll(c => c.Id == "had-brief-part") > 0) s.JustMigrated = true;
         if (s.BriefingFolder == LegacyBriefingFolder) s.BriefingFolder = "Брифинги";
         if (s.BriefingLabel == "Бриффинг") s.BriefingLabel = "Брифинг";
         return s;
@@ -561,6 +568,28 @@ public sealed class Settings
             }
         }
         if (changed) { JustMigrated = true; DataRecovery.AddNote("В отчёт добавлены строки проверок (дежурства, взыскания, прогулы) и обновлена цена проверки еженедельного отчёта. Цены можно изменить в «Настройки → Действия и баллы»."); }
+    }
+
+    /// <summary>Один раз ставит старшему составу 20 баллов за участие и соучастие в брифинге.
+    /// Меняются только прежние стандартные цены, свои не трогаются.</summary>
+    public void AddBriefingRoles()
+    {
+        CountersVersion = 2;
+        if (PointProfiles == null) return;
+        var changed = false;
+        foreach (var p in PointProfiles)
+        {
+            var was = p.Name == PointTable.PsedSenior ? 80 : 0;
+            if (p.Name is PointTable.Senior or PointTable.PsedSenior && p.ValueOf(PointKeys.Briefing) == was)
+            {
+                p.Values[PointKeys.Briefing] = 20; changed = true;
+            }
+            if (p.Name == PointTable.HadSenior && p.Counters.FirstOrDefault(c => c.Id == PointTable.Had.BriefCo) is { Points: 15 } co)
+            {
+                co.Points = 20; changed = true;
+            }
+        }
+        if (changed) { JustMigrated = true; DataRecovery.AddNote("Брифинг: у старшего состава участие и соучастие дают по 20 баллов. Цены можно изменить в «Настройки → Действия и баллы»."); }
     }
 
     /// <summary>Неверная зона распознавания (за пределами кадра, пустая) заменяется зоной по умолчанию.</summary>

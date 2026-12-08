@@ -104,10 +104,10 @@ public class PointsTests : IDisposable
         st.SetManual(Week, "promo", 2);
         st.SetManual(Week, PointKeys.Manual, 30);
         var r = Build(senior, sch, st);
-        Assert.Equal(2 * 15 + 30, r.Total);   // брифинг баллов не даёт
+        Assert.Equal(20 + 2 * 15 + 30, r.Total);   // брифинг старшего состава — 20
         var text = r.ToText();
         Assert.Contains("Старший состав", text);
-        Assert.Contains("ИТОГО: 60 баллов", text);
+        Assert.Contains("ИТОГО: 80 баллов", text);
         Assert.Contains("Проверка одного отчёта на повышение: 2 × 15 = 30", text);
     }
 
@@ -135,7 +135,7 @@ public class PointsTests : IDisposable
             var s = Settings.LoadOrCreate(path);
             Assert.Equal(8, s.DayShiftStartHour);
             Assert.Equal(40, s.PointProfiles.First(p => p.Name == PointTable.Medium).ValueOf(PointKeys.Duty(Place.City, Shift.Day)));
-            Assert.Equal(0, s.PointProfiles.First(p => p.Name == PointTable.Senior).ValueOf(PointKeys.Briefing));
+            Assert.Equal(20, s.PointProfiles.First(p => p.Name == PointTable.Senior).ValueOf(PointKeys.Briefing));
             Assert.Contains("PointsVersion", File.ReadAllText(path));   // сохранено, повторно не мигрирует
             Assert.False(Settings.LoadOrCreate(path).JustMigrated);   // второй запуск уже не переносит
 
