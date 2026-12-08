@@ -1012,7 +1012,7 @@
         <ControlTemplate TargetType="ListBoxItem">
           <Grid>
             <Border x:Name="Bd" CornerRadius="15" Background="Transparent"/>
-            <TextBlock x:Name="Tx" Margin="8,8" HorizontalAlignment="Center" Text="{Binding Label}" FontWeight="SemiBold" Foreground="{TemplateBinding Foreground}"/>
+            <TextBlock x:Name="Tx" Margin="2,8" HorizontalAlignment="Center" Text="{Binding Label}" FontWeight="SemiBold" Foreground="{TemplateBinding Foreground}"/>
           </Grid>
         </ControlTemplate>
       </Setter.Value>

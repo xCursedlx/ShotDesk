@@ -735,13 +735,14 @@
               <Grid x:Name="TrSegHost">
                 <Border x:Name="TrPill" Background="{DynamicResource AccentBrush}" CornerRadius="{StaticResource RadiusPill}" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Hidden"/>
                 <ListBox x:Name="TrModeList" ItemsSource="{Binding TargetChoices}" SelectedValuePath="Value" SelectedValue="{Binding Target, Mode=TwoWay}"
-                         ItemContainerStyle="{StaticResource SegItemFill}" Background="Transparent" BorderThickness="0" Padding="0">
+                         ItemContainerStyle="{StaticResource SegItemFill}" Background="Transparent" BorderThickness="0" Padding="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
                   <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ListBox.ItemsPanel>
                 </ListBox>
                 <ItemsControl x:Name="TrPillText" ItemsSource="{Binding TargetChoices}" IsHitTestVisible="False">
                   <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
-                    <DataTemplate><TextBlock Margin="8,8" HorizontalAlignment="Center" Text="{Binding Label}" FontWeight="SemiBold" Foreground="{DynamicResource OnAccentBrush}"/></DataTemplate>
+                    <DataTemplate><TextBlock Margin="2,8" HorizontalAlignment="Center" Text="{Binding Label}" FontWeight="SemiBold" Foreground="{DynamicResource OnAccentBrush}"/></DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
               </Grid>
