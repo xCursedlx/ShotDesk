@@ -39,10 +39,10 @@ public class DepartmentTests
         r.Lines.Add(Counter(PointTable.Had.BriefOrg, 1, 80));
         r.Lines.Add(new ReportLine("Дежурство", "d", "2 ч", 40, 80, Key: PointKeys.Duty(Place.City, Shift.Day)));
         r.Lines.Add(Act(ActionKind.Pmp, Place.City, Shift.Day, 50, 3));           // ПМП в работу отдела HAD не входит
-        r.Lines.Add(Counter("promo", 5, 15));                                       // проверки отчётов тоже
+        r.Lines.Add(Counter("promo", 5, 15));                                       // а проверки отчётов входят
         var c = DepartmentProfiles.Evaluate(Department.HAD, r);
         Assert.Equal(6, c.Count);
-        Assert.Equal(30 + 100 + 80 + 80, c[0].Have);   // рация + прогулы + брифинг + дежурство
+        Assert.Equal(30 + 100 + 80 + 80 + 75, c[0].Have);   // рация + прогулы + брифинг + дежурство + проверки отчётов
         Assert.Equal(3, c[1].Have); Assert.True(c[1].Done);
         Assert.Equal(2, c[2].Have); Assert.False(c[2].Done);   // нужно 3 проверки на прогулы
         Assert.Equal(2, c[3].Have); Assert.Equal(3, c[3].Need); Assert.False(c[3].Done);   // закрыто 2 маршрута из 3

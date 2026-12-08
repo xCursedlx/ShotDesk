@@ -72,8 +72,9 @@ public static class PointTable
         public const string Radio = "had-radio", Absence = "had-absence", Items = "had-items", Penalty = "had-penalty",
             BriefOrg = "had-brief-org", BriefCo = "had-brief-co", Calls = "had-calls",
             PenaltyCheck = "had-penalty-check", AbsenceCheck = "had-absence-check";
-        /// <summary>Строки, которые входят в «работу отдела» (350 из 500 баллов).</summary>
-        public static readonly string[] DeptWork = { Radio, Absence, Items, Penalty, BriefOrg, BriefCo };
+        /// <summary>Строки, которые входят в «работу отдела» (350 из 500 баллов): события, брифинги, взыскания, проверки отчётов
+        /// и кадровый аудит. Своих пунктов нормы у проверок нет, но в сумму работы отдела они идут.</summary>
+        public static readonly string[] DeptWork = { Radio, Absence, Items, Penalty, BriefOrg, BriefCo, PenaltyCheck, AbsenceCheck, "promo", "weekly", "dutyrep", "audit" };
         /// <summary>Строки, которые считаются только по событиям и брифингам: вручную их вводить нельзя.</summary>
         public static readonly string[] EventDriven = { Radio, Absence, Items, BriefOrg, BriefCo };
     }
