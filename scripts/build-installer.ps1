@@ -4,7 +4,7 @@
 # или из файла scripts\update-source.txt (по источнику в строке: репозиторий GitHub owner/repo и/или ссылка на публичную папку Яндекс Диска).
 # Источников может быть несколько: программа берёт самую новую версию из всех.
 param(
-    [string]$Version = "1.3.0",
+    [Parameter(Mandatory = $true)][string]$Version,
     [string]$Notes = "",
     [string]$UpdateSource = "",
     # Файл закрытого ключа подписи (создаётся командой sign-keygen). Можно задать и переменной SHOTDESK_SIGNING_KEY.

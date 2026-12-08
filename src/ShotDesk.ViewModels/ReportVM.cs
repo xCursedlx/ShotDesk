@@ -21,7 +21,8 @@ public sealed class ChecklistVM
 public sealed class ReportLineVM
 {
     public ReportLineVM(ReportLine l, int hue = 0, double fraction = 0)
-    { Section = l.Section; Title = l.Title; CountText = l.CountText; Each = l.Each; Sum = l.Sum; HueIndex = hue; BarFraction = Math.Clamp(fraction, 0, 1); BarWidth = Math.Round(BarFraction * BarMax); }
+    { Section = l.Section; Title = l.Title; CountText = l.CountText; Each = l.Each; Sum = l.Sum; HueIndex = hue;
+      _unpriced = l.Each == 0 && l.Key?.StartsWith($"act:{ActionKind.GovWave.Id}:", StringComparison.Ordinal) == true; BarFraction = Math.Clamp(fraction, 0, 1); BarWidth = Math.Round(BarFraction * BarMax); }
     public double BarFraction { get; }
     public const double BarMax = 260;
     public int HueIndex { get; }
@@ -31,7 +32,9 @@ public sealed class ReportLineVM
     public string CountText { get; }
     public int Each { get; }
     public int Sum { get; }
-    public string Detail => $"{CountText} × {Each}";
+    readonly bool _unpriced;
+    /// <summary>У DI гос. волна по умолчанию без цены: «× 0» выглядело бы как ошибка.</summary>
+    public string Detail => _unpriced ? $"{CountText} · без баллов" : $"{CountText} × {Each}";
 }
 
 /// <summary>Раздел отчёта: «Скриншоты», «Дежурства и брифинги».</summary>

@@ -1,6 +1,6 @@
 ﻿; Установщик ShotDesk. Ставится для текущего пользователя, права администратора не нужны.
 #ifndef AppVersion
-  #define AppVersion "1.3.0"
+  #error Версия не задана: собирайте через scripts\build-installer.ps1 -Version X.Y.Z
 #endif
 
 [Setup]
@@ -12,6 +12,8 @@ DefaultDirName={localappdata}\Programs\ShotDesk
 DefaultGroupName=ShotDesk
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
+; Windows 10 2004 и новее: на старых программа поставилась бы, но не запустилась
+MinVersion=10.0.19041
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=Output
 OutputBaseFilename=ShotDesk_Setup_{#AppVersion}

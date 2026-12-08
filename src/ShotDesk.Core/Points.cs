@@ -364,6 +364,7 @@ public static class WeekReportBuilder
                 var m = ShotMetaReader.Read(s.RootFolder, f, s);
                 if (m.Kind == ShotKind.Review) { review++; continue; }
                 if (m.Kind != ShotKind.Action || m.Action is not { } act || m.Place is not { } place) continue;
+                if (!s.IsActionShown(act)) continue;   // гос. волна: кадры могли остаться с прежнего отдела
                 Shift? sh = s.SplitsByShift(act) ? m.FolderShift ?? TimeRules.ShiftOf(m.Time ?? MoveService.FileTimeMsk(f), s, s.Rank, act) : null;
                 var key = PointKeys.Action(act, place, sh);
                 counts[key] = counts.GetValueOrDefault(key) + 1;
