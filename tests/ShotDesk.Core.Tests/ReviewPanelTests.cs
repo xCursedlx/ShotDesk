@@ -324,6 +324,14 @@ public class ReviewPanelTests : IDisposable
     }
 
     [Fact]
+    public void Wheel_scroll_step_uses_render_frame_time()
+    {
+        var code = File.ReadAllText(Path.Combine(ThemeSource.AppDir(), "MainWindow.xaml.cs"));
+        Assert.Contains("RenderingEventArgs)e).RenderingTime", code);
+        Assert.DoesNotContain("_lastFrameTick", code);             // TickCount64 слишком грубый для шага прокрутки
+    }
+
+    [Fact]
     public async Task Refresh_of_same_folder_does_not_show_loading_state()
     {
         Shot("18-51-00");

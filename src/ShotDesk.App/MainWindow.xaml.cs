@@ -267,7 +267,8 @@ public partial class MainWindow : Window
 
     // --- плавная прокрутка колесом и счётчик FPS списка (Ctrl+Shift+F12 показывает и прячет счётчик) ---
     double _wheelTarget, _wheelCur; bool _wheelActive;
-    long _lastScrollTick, _fpsStart, _lastFrameTick; int _fpsFrames, _fpsWorst;
+    long _lastScrollTick, _fpsStart; int _fpsFrames, _fpsWorst;
+    TimeSpan _lastFrameTime;                      // время прошлого кадра по часам отрисовки WPF
 
     void PrefetchThumbs(MainViewModel vm) =>
         Dispatcher.BeginInvoke(new Action(() =>
@@ -281,7 +282,7 @@ public partial class MainWindow : Window
     void StartFrames()
     {
         if (_framesOn) return;
-        _framesOn = true; _lastFrameTick = Environment.TickCount64;
+        _framesOn = true; _lastFrameTime = TimeSpan.Zero;
         System.Windows.Media.CompositionTarget.Rendering += OnRenderingFrame;
     }
     void StopFrames()
@@ -303,8 +304,14 @@ public partial class MainWindow : Window
 
     void OnRenderingFrame(object? sender, EventArgs e)
     {
+        // Шаг прокрутки считается по времени кадра. Environment.TickCount64 здесь не годится: он меняется раз в ~16 мс,
+        // и на мониторе с частотой выше 60 Гц список то стоял, то прыгал на двойной шаг.
+        var time = ((System.Windows.Media.RenderingEventArgs)e).RenderingTime;
+        if (time == _lastFrameTime) return;                              // на один кадр событие может прийти дважды
+        double gap = _lastFrameTime == TimeSpan.Zero ? 0 : (time - _lastFrameTime).TotalMilliseconds;
+        _lastFrameTime = time;
+        double dt = gap > 0 ? Math.Min(0.05, gap / 1000.0) : 1.0 / 120;
         long now = Environment.TickCount64;
-        double dt = Math.Min(0.05, (now - _lastFrameTick) / 1000.0); long gap = now - _lastFrameTick; _lastFrameTick = now;
         if (_wheelActive && ThumbScroll() is { } sv)
         {
             _wheelCur += (_wheelTarget - _wheelCur) * (1 - Math.Exp(-dt * 13));
@@ -315,7 +322,7 @@ public partial class MainWindow : Window
         if (now - _lastScrollTick < 150)
         {
             if (_fpsFrames == 0) { _fpsStart = now; _fpsWorst = 0; }
-            _fpsFrames++; _fpsWorst = (int)Math.Max(_fpsWorst, gap);
+            _fpsFrames++; _fpsWorst = (int)Math.Max(_fpsWorst, Math.Round(gap));
             if (now - _fpsStart >= 400)
             {
                 double fps = _fpsFrames * 1000.0 / Math.Max(1, now - _fpsStart);
