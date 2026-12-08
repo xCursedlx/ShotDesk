@@ -240,6 +240,11 @@ public class ThumbTileTests : IDisposable
         foreach (var k in new[] { "Tag=\"Ctrl+M\"", "Tag=\"Ctrl+Shift+M\"", "Tag=\"Ctrl+Shift+P\"", "Tag=\"Del\"" }) Assert.Contains(k, t);
         Assert.Contains("{Binding CameraState}", t);
         Assert.Contains("{Binding SelectionSubText}", t);
+        // служебные строки «по папке», «по времени МСК» — в подсказке, а не в панели; моноширинного шрифта нет
+        Assert.Contains("ToolTip=\"{Binding WhyText}\"", t);
+        Assert.DoesNotContain("{Binding ActionText}", t);
+        Assert.DoesNotContain("{Binding ShiftText}", t);
+        Assert.DoesNotContain("Cascadia", n);
         Assert.Contains("{Binding DeleteLabel}", t);
     }
 

@@ -136,7 +136,6 @@
   <CornerRadius x:Key="TileFlagRadius">8,0,8,0</CornerRadius>
   <SolidColorBrush x:Key="TileScrimBrush" Color="#B3141210"/>
   <SolidColorBrush x:Key="TileScrimTextBrush" Color="#F2F6F1E7"/>
-  <FontFamily x:Key="TileMonoFont">Cascadia Mono, Consolas</FontFamily>
   <DataTemplate x:Key="ThumbTileTemplate">
     <Border x:Name="Card" Background="{DynamicResource PanelBrush}" CornerRadius="{StaticResource RadiusS}" ToolTip="{Binding FileName}">
       <StackPanel>
@@ -151,7 +150,7 @@
           </Border>
           <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="6" Padding="6,1,6,2"
                   CornerRadius="{StaticResource RadiusXS}" Background="{StaticResource TileScrimBrush}">
-            <TextBlock Text="{Binding ClockText}" FontFamily="{StaticResource TileMonoFont}" FontSize="{StaticResource FontSmall}"
+            <TextBlock Text="{Binding ClockText}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSmall}"
                        Foreground="{StaticResource TileScrimTextBrush}"/>
           </Border>
           <Border x:Name="Flag" HorizontalAlignment="Left" VerticalAlignment="Top" Padding="9,3,9,4" Visibility="Collapsed"
@@ -210,7 +209,7 @@
               <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
               <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="False"/>
               <TextBlock Grid.Column="1" Text="{TemplateBinding Tag}" VerticalAlignment="Center" Opacity="0.65" FontWeight="Normal"
-                         FontFamily="{StaticResource TileMonoFont}" FontSize="{StaticResource FontSmall}"/>
+                         Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSmall}"/>
             </Grid>
           </Grid>
           <ControlTemplate.Triggers>
@@ -261,15 +260,14 @@
       </Border>
 
       <StackPanel Visibility="{Binding HasSelection, Converter={StaticResource StripBoolToVis}}">
-        <Grid Margin="0,16,0,0">
+        <!-- откуда взяты действие и смена — в подсказке: в самой панели это выглядело служебным выводом -->
+        <Grid Margin="0,16,0,0" Background="Transparent" ToolTip="{Binding WhyText}">
           <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
           <Border Style="{DynamicResource ActionDot}" Margin="0,0,9,0"/>
           <TextBlock Grid.Column="1" Text="{Binding ActionName}" FontSize="{StaticResource FontLead}" FontWeight="Bold" TextWrapping="Wrap"/>
         </Grid>
-        <TextBlock Text="{Binding SelectionSubText}" Foreground="{DynamicResource SubBrush}" FontFamily="{StaticResource TileMonoFont}"
+        <TextBlock Text="{Binding SelectionSubText}" Foreground="{DynamicResource SubBrush}" Typography.NumeralAlignment="Tabular"
                    FontSize="{StaticResource FontSmall}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
-        <TextBlock Text="{Binding ActionText}" Foreground="{DynamicResource SubBrush}" FontSize="{StaticResource FontCaption}" TextWrapping="Wrap" Margin="0,8,0,0"/>
-        <TextBlock Text="{Binding ShiftText}" Foreground="{DynamicResource SubBrush}" FontSize="{StaticResource FontCaption}" TextWrapping="Wrap" Margin="0,2,0,0"/>
 
         <Border Margin="0,14,0,0" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusS}">
           <Grid>

@@ -71,8 +71,8 @@ public sealed partial class MainViewModel
 
     public bool HasSelection => _selectedFile != null;
     public bool HasNoSelection => _selectedFile == null;
-    public string ActionText { get => _actionText; private set => Set(ref _actionText, value); }
-    public string ShiftText { get => _shiftText; private set => Set(ref _shiftText, value); }
+    public string ActionText { get => _actionText; private set { if (Set(ref _actionText, value)) Raise(nameof(WhyText)); } }
+    public string ShiftText { get => _shiftText; private set { if (Set(ref _shiftText, value)) { Raise(nameof(WhyText)); Raise(nameof(SelectionSubText)); } } }
     public string PlaceText { get => _placeText; private set { if (Set(ref _placeText, value)) Raise(nameof(SelectionSubText)); } }
     public string TimeText { get => _timeText; private set { if (Set(ref _timeText, value)) Raise(nameof(SelectionSubText)); } }
     public string CameraText { get => _cameraText; private set { if (Set(ref _cameraText, value)) { Raise(nameof(CameraState)); Raise(nameof(CameraFound)); } } }
@@ -80,8 +80,14 @@ public sealed partial class MainViewModel
     public string PhoneText { get => _phoneText; private set { if (Set(ref _phoneText, value)) { Raise(nameof(PhoneState)); Raise(nameof(PhoneFound)); } } }
 
     // ── панель кадра нового стиля: «место · время» строкой и три ячейки «Камера / Плашка / Телефон» со значением словами ──
-    /// <summary>Строка под названием действия: «Палето-Бэй · 06.12 15:29:56».</summary>
-    public string SelectionSubText => string.Join(" · ", new[] { PlaceText, TimeText }.Where(x => !string.IsNullOrEmpty(x)));
+    /// <summary>Строка под названием действия: «Палето-Бэй · 06.12 15:29:56», у действий со сменами ещё «· День».</summary>
+    public string SelectionSubText => string.Join(" · ", new[] { PlaceText, TimeText, ShiftName }.Where(x => !string.IsNullOrEmpty(x)));
+    bool HasShift => !string.IsNullOrEmpty(ShiftText) && ShiftText != "—";
+    string ShiftName => HasShift ? ShiftText.Replace(ShiftSource, "") : "";
+    const string ShiftSource = " (по времени МСК)";
+    /// <summary>Подсказка у названия действия: откуда взяты действие и смена.</summary>
+    public string? WhyText => string.IsNullOrEmpty(ActionText) ? null
+        : "Действие: " + ActionText + (HasShift ? Environment.NewLine + "Смена: " + ShiftText : "");
     public string CameraState => StateOf(CameraText);
     public string PlateState => StateOf(PlateText);
     public string PhoneState => StateOf(PhoneText);

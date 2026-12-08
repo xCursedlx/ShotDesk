@@ -219,7 +219,7 @@ public sealed partial class MainViewModel
         ActionName = m.Action != null ? _s.LabelOf(m.Action.Value) : hadCaption ?? "не определено";
         ActionHue = hadCaption != null ? ActionPalette.DutyHue : ActionPalette.HueOf(_s, m.Action);
         ShiftText = m.Action is { } ak && _s.SplitsByShift(ak)
-            ? (TimeRules.ShiftOf(t.SortTime, _s) == Shift.Day ? _s.DayName : _s.NightName) + " (по времени МСК)"
+            ? (TimeRules.ShiftOf(t.SortTime, _s) == Shift.Day ? _s.DayName : _s.NightName) + ShiftSource
             : "—";
         PlaceText = m.Place != null ? _s.PlaceNames[m.Place.Value] : "не определено";
         TimeText = t.SortTime.ToString("dd.MM HH:mm:ss", CultureInfo.InvariantCulture);
